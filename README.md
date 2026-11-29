@@ -70,6 +70,11 @@ tutto diventa nuovo (un solo uniform nello shader, `strumenti/3d/src/materiali.j
 | 0,78–0,90 | coppi nuovi, cappotto bicolore sulle facciate | Tetti · Facciate e cappotto |
 | 0,90–1,00 | la facciata chiude la sezione, tardo pomeriggio, finestre accese | Richiedi un sopralluogo |
 
+La scena punta a un aspetto reale più che disegnato: intonaco scrostato con i mattoni sotto, crepe, sezioni dei muri in
+mattoni e dei solai in calcestruzzo, venature del parquet, asfalto, siepi e alberi, case vicine nella foschia, ponteggio che
+sale per tetto e cappotto; luce radente con riflessi presi dal cielo, occlusione ambientale, profondità di campo, color
+grading e grana. Tutto resta procedurale (nessuna texture scaricata).
+
 Testi delle fasi: `FASI` in `build.py` (nomi e sommari presi da `contenuti/servizi.json`). Percorso della camera:
 `CAMERA` in `strumenti/3d/src/hero.js`. Alla fine si può girare intorno all'edificio trascinando, e passando su tetto,
 finestre e facciate compare il servizio (clic = pagina del servizio).
@@ -78,10 +83,12 @@ finestre e facciate compare il servizio (clic = pagina del servizio).
 o 4 core, schermo sotto 360 px, oppure `/?statico` nell'indirizzo) l'hero mostra 6 fotogrammi fissi della stessa
 scena in dissolvenza con zoom lento, più la foto vera di Monza, con pulsanti Pausa / precedente / successivo.
 Con "riduci movimento" parte fermo sulla casa finita. Sui telefoni la scena si carica al primo gesto: fino ad
-allora si vede il primo fotogramma, identico alla scena ferma.
+allora si vede il primo fotogramma, identico alla scena ferma. Sempre sui telefoni lo scroll resta quello nativo
+(niente Lenis), le scritte dell'hero stanno su un livello proprio e la testata non si nasconde finché si è nell'hero:
+sono le correzioni al tremolio del testo segnalato da smartphone.
 
 **Caricamento**: il primo fotogramma (AVIF, ~15–25 KB) è precaricato ed è l'immagine principale; sopra, la sagoma
-dell'edificio si traccia in SVG in 1,1 s. Il 3D (`hero.js`, 724 KB minificato, ~205 KB gzip) arriva con `import()`
+dell'edificio si traccia in SVG in 1,1 s. Il 3D (`hero.js`, 737 KB minificato, ~210 KB gzip) arriva con `import()`
 dopo il caricamento. Qualità adattiva: DPR massimo 1,5; se i fotogrammi superano 23 ms si spengono in ordine
 profondità di campo, bagliore, polvere; disegno sospeso fuori schermo e a scheda nascosta.
 

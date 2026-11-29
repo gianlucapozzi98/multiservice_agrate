@@ -38,7 +38,7 @@ import {
   Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { materialePosa, materialeRinnovo, materialeTraccia } from "./materiali.js";
+import { GLSL_RUMORE, materialePosa, materialeProc, materialeRinnovo, materialeTraccia } from "./materiali.js";
 
 const L = [0.3, 3.3, 6.3, 9.3]; // quote dei pavimenti
 const H = 2.7; // altezza interna
@@ -49,14 +49,14 @@ const COLMO = 12.0;
 const C = {
   taglio: "#2a3238",
   solaio: "#b9bdbb",
-  vecchioMuro: "#9c968b",
-  nuovoMuro: ["#eef0ee", "#e9ece9", "#f1f0ea"],
+  vecchioMuro: "#8a8479",
+  nuovoMuro: ["#d9dbd8", "#d5d8d4", "#dcdad2"],
   bagnoNuovo: "#e4e8e6",
-  vecchioEst: "#8a8780",
-  pavVecchio: "#7f7c76",
-  gres: "#c9cbc7",
+  vecchioEst: "#7f7b72",
+  pavVecchio: "#6f6a62",
+  gres: "#aeb0ab",
   rovere: "#a8875f",
-  piastrBagno: "#dfe4e2",
+  piastrBagno: "#bcc2c0",
   coppoVecchio: "#6f5e52",
   coppoNuovo: "#a8553a",
   telaioVecchio: "#4b3a2c",
@@ -111,6 +111,33 @@ function seme(i) {
   return x - Math.floor(x);
 }
 
+function rumore3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const h = (a, b, c) => seme(a * 127.1 + b * 311.7 + c * 74.7);
+  const sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf), sz = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t;
+  return l(
+    l(l(h(xi, yi, zi), h(xi + 1, yi, zi), sx), l(h(xi, yi + 1, zi), h(xi + 1, yi + 1, zi), sx), sy),
+    l(l(h(xi, yi, zi + 1), h(xi + 1, yi, zi + 1), sx), l(h(xi, yi + 1, zi + 1), h(xi + 1, yi + 1, zi + 1), sx), sy),
+    sz
+  );
+}
+
+/** Chioma: una sfera fitta deformata dal rumore, niente facce piatte */
+function geoChioma(raggio, semeN, dettaglio) {
+  const g = new IcosahedronGeometry(raggio, dettaglio);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = rumore3(x * 1.3 + semeN, y * 1.3, z * 1.3) * 0.55 + rumore3(x * 3.7, y * 3.7 + semeN, z * 3.7) * 0.28;
+    const k = 0.72 + n * 0.62;
+    p.setXYZ(i, x * k, y * k * 0.92, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /** InstancedMesh di pezzi posati: elenco di {pos, rot(y), scala?, ritardo, tono} */
 function posati(geo, mat, voci) {
   const m = new InstancedMesh(geo, mat, voci.length);
@@ -149,63 +176,124 @@ export function creaScena(scene, { leggera = false } = {}) {
       uniforms: { uSera: { value: 0 } },
       vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uSera; varying vec3 vP;
+        ${GLSL_RUMORE}
         void main(){
-          float h = clamp(vP.y * 1.6 + 0.08, 0.0, 1.0);
-          vec3 basso = mix(vec3(0.88, 0.92, 0.94), vec3(1.0, 0.8, 0.6), uSera);
-          vec3 alto = mix(vec3(0.42, 0.6, 0.82), vec3(0.34, 0.4, 0.62), uSera);
-          vec3 c = mix(basso, alto, pow(h, 0.8));
-          vec3 sole = normalize(mix(vec3(0.55, 0.45, 0.7), vec3(0.75, 0.12, 0.65), uSera));
-          c += pow(max(dot(vP, sole), 0.0), 18.0) * mix(vec3(0.25, 0.22, 0.16), vec3(0.6, 0.3, 0.1), uSera);
-          gl_FragColor = vec4(c * 1.05, 1.0);
+          float h = clamp(vP.y * 2.6 + 0.02, 0.0, 1.0);
+          vec3 basso = mix(vec3(0.72, 0.82, 0.92), vec3(1.0, 0.72, 0.46), uSera);
+          vec3 alto = mix(vec3(0.2, 0.42, 0.78), vec3(0.24, 0.3, 0.56), uSera);
+          vec3 c = mix(basso, alto, pow(h, 0.7));
+          // nuvole alte e sottili
+          vec2 q = vP.xz / (max(vP.y, 0.0) + 0.22);
+          float nu = smoothstep(0.48, 0.78, msFbm(vec3(q * 0.9, 1.7)) * 0.75 + msNoise(vec3(q * 3.1, 4.0)) * 0.25) * smoothstep(0.0, 0.12, vP.y);
+          c = mix(c, mix(vec3(1.0), vec3(1.0, 0.78, 0.6), uSera), nu * 0.7);
+          vec3 sole = normalize(mix(vec3(0.62, 0.42, 0.5), vec3(0.75, 0.2, 0.42), uSera));
+          c += pow(max(dot(vP, sole), 0.0), 24.0) * mix(vec3(0.5, 0.42, 0.3), vec3(0.9, 0.45, 0.15), uSera);
+          gl_FragColor = vec4(c, 1.0);
         }`,
     })
   );
   scene.add(cielo);
   S.cielo = cielo;
-  scene.fog = new Fog(new Color("#dbe5ea"), 50, 150);
+  scene.fog = new Fog(new Color("#c9d6e0"), 70, 300);
   S.fog = scene.fog;
 
-  const emi = new HemisphereLight("#dfe9f0", "#a9a296", 1.05);
+  const emi = new HemisphereLight("#e3e8ee", "#8d8576", 0.5);
   scene.add(emi);
   S.emi = emi;
-  const sole = new DirectionalLight("#fff0da", 3.4);
-  sole.position.set(16, 24, 20);
+  const sole = new DirectionalLight("#ffe9c9", 4.2);
+  sole.position.set(21, 15, 17);
   sole.target.position.set(0, 5, 0);
   sole.castShadow = true;
-  sole.shadow.mapSize.set(leggera ? 1024 : 2048, leggera ? 1024 : 2048);
+  sole.shadow.mapSize.set(leggera ? 1024 : 4096, leggera ? 1024 : 4096);
   const sc = sole.shadow.camera;
-  sc.left = -18; sc.right = 18; sc.top = 18; sc.bottom = -10; sc.near = 5; sc.far = 70;
+  sc.left = -22; sc.right = 22; sc.top = 20; sc.bottom = -12; sc.near = 2; sc.far = 80;
   sole.shadow.bias = -0.0004;
   sole.shadow.normalBias = 0.03;
   sole.shadow.radius = 4;
   scene.add(sole, sole.target);
   S.sole = sole;
 
-  // ---------------- terreno, strada, alberi ----------------
-  const terra = new Mesh(new PlaneGeometry(320, 320), new MeshStandardMaterial({ color: "#b7b4aa", roughness: 1 }));
+  // ---------------- terreno, strada, verde, case vicine ----------------
+  const terra = new Mesh(new PlaneGeometry(420, 420), materialeProc("terra"));
   terra.rotation.x = -Math.PI / 2;
   terra.receiveShadow = true;
   scene.add(terra);
-  const marciapiede = blocco(-14, 14, 0, 0.14, 3.5, 7.2, new MeshStandardMaterial({ color: "#cfccc4", roughness: 0.95 }), false);
-  const cordolo = blocco(-14, 14, 0, 0.16, 7.2, 7.45, new MeshStandardMaterial({ color: "#e2dfd8", roughness: 0.9 }), false);
-  const strada = blocco(-60, 60, 0, 0.02, 7.45, 15.5, new MeshStandardMaterial({ color: "#5d6266", roughness: 0.92 }), false);
-  scene.add(marciapiede, cordolo, strada);
-  const striscia = new MeshStandardMaterial({ color: "#e9e7e0", roughness: 0.8 });
-  for (let x = -58; x < 60; x += 5) scene.add(blocco(x, x + 2.4, 0.02, 0.035, 11.35, 11.55, striscia, false));
-  const giardino = blocco(-14, 14, 0, 0.06, -12, -3.5, new MeshStandardMaterial({ color: "#9aa58a", roughness: 1 }), false);
-  scene.add(giardino);
-  const chioma = new MeshStandardMaterial({ color: "#7d8f6e", roughness: 0.95, flatShading: true });
-  const tronco = new MeshStandardMaterial({ color: "#6b5a4b", roughness: 1 });
-  [[-10.5, 5.6, 1.15], [10.8, 5.4, 1.0], [-11.5, -6.5, 1.3], [12, -7, 1.2]].forEach(([x, z, s], i) => {
-    const t = new Mesh(new CylinderGeometry(0.12 * s, 0.16 * s, 2.4 * s, 7), tronco);
-    t.position.set(x, 1.2 * s, z);
+  const matMarciapiede = materialeProc("marciapiede", { rilievo: 0.012 });
+  const matAsfalto = materialeProc("asfalto", { rilievo: 0.01 });
+  const matPrato = materialeProc("prato", { rilievo: 0.03 });
+  const pietra = new MeshStandardMaterial({ color: "#8f8b83", roughness: 0.85 });
+  const marciapiede = blocco(-70, 70, 0, 0.14, 3.5, 7.2, matMarciapiede, false);
+  const cordolo = blocco(-70, 70, 0, 0.16, 7.2, 7.45, pietra, false);
+  const strada = blocco(-120, 120, 0, 0.02, 7.45, 16.5, matAsfalto, false);
+  const marciapiede2 = blocco(-120, 120, 0, 0.14, 16.5, 19.5, matMarciapiede, false);
+  scene.add(marciapiede, cordolo, strada, marciapiede2);
+  // segnaletica consumata
+  const striscia = new MeshStandardMaterial({ color: "#b9b7b0", roughness: 0.7, transparent: true, opacity: 0.82 });
+  for (let x = -116; x < 118; x += 6) scene.add(blocco(x, x + 3, 0.021, 0.026, 11.9, 12.05, striscia, false));
+  scene.add(blocco(-120, 120, 0.021, 0.026, 7.75, 7.87, striscia, false));
+  // tombino
+  const tombino = new Mesh(new CylinderGeometry(0.34, 0.34, 0.012, 20), new MeshStandardMaterial({ color: "#2b2d2e", roughness: 0.5, metalness: 0.7 }));
+  tombino.position.set(-3.2, 0.026, 10.2);
+  scene.add(tombino);
+  // giardino sui lati e sul retro, con muretto e siepe
+  scene.add(blocco(-16, 16, 0, 0.05, -14, 3.5, matPrato, false));
+  scene.add(blocco(-16, -6.9, 0, 0.55, 3.25, 3.5, pietra));
+  scene.add(blocco(6.9, 16, 0, 0.55, 3.25, 3.5, pietra));
+  const matChioma = materialeProc("chioma", { rilievo: 0.09 });
+  const matTronco = materialeProc("tronco", { rilievo: 0.05 });
+  // siepe: una fila di chiome basse e allungate
+  const siepe = (x0, x1, z) => {
+    for (let x = x0; x < x1; x += 1.25) {
+      const m = new Mesh(geoChioma(0.85, x * 3.1, leggera ? 2 : 3), matChioma);
+      m.position.set(x + 0.4, 0.95, z);
+      m.scale.set(1, 0.85 + seme(x) * 0.25, 0.62);
+      m.castShadow = m.receiveShadow = true;
+      scene.add(m);
+    }
+  };
+  siepe(-15.6, -7.2, 2.7);
+  siepe(8.6, 15.6, 2.7);
+  // alberi: tronco con qualche ramo e più masse di foglie
+  const albero = (x, z, sc, n0) => {
+    const g = new Group();
+    const t = new Mesh(new CylinderGeometry(0.11 * sc, 0.2 * sc, 3.4 * sc, 9), matTronco);
+    t.position.y = 1.7 * sc;
     t.castShadow = true;
-    const f = new Mesh(new IcosahedronGeometry(1.5 * s, 1), chioma);
-    f.position.set(x, 3.2 * s, z);
-    f.rotation.set(seme(i) * 3, seme(i + 9) * 3, 0);
-    f.castShadow = true;
-    scene.add(t, f);
-  });
+    g.add(t);
+    const masse = [[0, 4.6, 0, 1.75], [1.0, 4.0, 0.4, 1.15], [-0.95, 4.1, -0.3, 1.2], [0.3, 5.5, -0.5, 1.1], [-0.2, 3.7, 0.9, 1.0], [0.5, 4.3, -1.0, 0.95]];
+    masse.slice(0, leggera ? 4 : 6).forEach(([dx, dy, dz, r], i) => {
+      const m = new Mesh(geoChioma(r * sc, n0 + i * 7.3, leggera ? 2 : 4), matChioma);
+      m.position.set(dx * sc, dy * sc, dz * sc);
+      m.rotation.y = seme(n0 + i) * 6;
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    });
+    g.position.set(x, 0, z);
+    g.rotation.y = seme(n0) * 6;
+    scene.add(g);
+  };
+  albero(-11.2, 5.5, 1.05, 3);
+  albero(12.6, 5.6, 0.92, 11);
+  albero(-12.5, -7.5, 1.25, 23);
+  albero(13.5, -8.5, 1.15, 31);
+  if (!leggera) {
+    albero(-24, 5.8, 1.1, 41);
+    albero(26, 5.4, 1.0, 53);
+    albero(-3, -11.5, 1.3, 61);
+  }
+  // case vicine: danno scala e profondità, sfumano nella foschia
+  const vicina = (x0, x1, z0, z1, h, tinta) => {
+    const m = blocco(x0, x1, 0, h, z0, z1, materialeProc("vicini", { tinta }));
+    scene.add(m);
+    const tetto = blocco(x0 - 0.4, x1 + 0.4, h, h + 0.35, z0 - 0.4, z1 + 0.4, materialeProc("vicini", { tinta }), true);
+    scene.add(tetto);
+  };
+  vicina(-44, -27, -9, 3, 12.4, "#b9a78f");
+  vicina(30, 45, -10, 3, 9.4, "#a8a59c");
+  vicina(-22, -4, -34, -22, 15.4, "#b3ab9d");
+  vicina(2, 24, -36, -23, 12.4, "#c0b196");
+  vicina(-62, -48, -30, -14, 18.4, "#9f9a90");
+  vicina(50, 70, -32, -16, 15.4, "#b5a58e");
   const lampione = new Group();
   const palo = new Mesh(new CylinderGeometry(0.05, 0.07, 4.6, 8), new MeshStandardMaterial({ color: "#2f363b", roughness: 0.6 }));
   palo.position.y = 2.3;
@@ -213,24 +301,26 @@ export function creaScena(scene, { leggera = false } = {}) {
   const lampada = new MeshStandardMaterial({ color: "#ffffff", emissive: new Color("#ffcf8a"), emissiveIntensity: 0 });
   const vetroL = scatola(0.5, 0.04, 0.18, lampada, 0.35, 4.52, 0, false);
   lampione.add(palo, testa, vetroL);
-  lampione.position.set(8.4, 0.14, 6.6);
+  lampione.position.set(9.6, 0.14, 6.6);
   lampione.rotation.y = Math.PI;
   scene.add(lampione);
   S.lampada = lampada;
 
   // ---------------- materiali dell'edificio ----------------
-  const taglio = new MeshStandardMaterial({ color: C.taglio, roughness: 0.9 });
+  // sezioni: dove l'edificio è tagliato si vedono i mattoni dei muri e il calcestruzzo dei solai
+  const taglio = materialeProc("taglioMuro", { rilievo: 0.03 });
+  const taglioSolaio = materialeProc("taglioSolaio", { rilievo: 0.03 });
   const solaio = new MeshStandardMaterial({ color: C.solaio, roughness: 0.95 });
   // pareti interne: una per piano, il rullo di luce le rinnova da sinistra a destra
   S.pittura = [0, 1, 2].map((i) =>
-    materialeRinnovo({ vecchio: C.vecchioMuro, nuovo: C.nuovoMuro[i], asse: new Vector3(1, 0.05, 0), da: X0 - 0.6, a: X1 + 0.6, macchie: 0.75, trama: 0.03 })
+    materialeRinnovo({ vecchio: C.vecchioMuro, nuovo: C.nuovoMuro[i], asse: new Vector3(1, 0.05, 0), da: X0 - 0.6, a: X1 + 0.6, macchie: 0.8, trama: 0.03, mattoni: 0.3 })
   );
   // esterno vecchio (resta sotto il cappotto) e cappotto bicolore che sale dal basso
-  const estVecchio = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: C.vecchioEst, macchie: 0.9 });
-  S.cappottoMat = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: "#ffffff", asse: new Vector3(0, 1, 0), da: -0.4, a: 10.2, macchie: 0.9, bicolore: true, trama: 0.05 });
+  const estVecchio = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: C.vecchioEst, macchie: 0.9, mattoni: 1, rilievo: 0.03 });
+  S.cappottoMat = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: "#ffffff", asse: new Vector3(0, 1, 0), da: -0.4, a: 10.2, macchie: 0.9, bicolore: true, trama: 0.05, mattoni: 1, rilievo: 0.03 });
 
   // ---------------- solai (tagliati in sezione sul fronte) ----------------
-  const matSolaio = [solaio, solaio, solaio, solaio, taglio, solaio];
+  const matSolaio = [solaio, solaio, solaio, solaio, taglioSolaio, solaio];
   L.forEach((y, i) => {
     const s = new Mesh(new BoxGeometry(X1 - X0, i === 0 ? 0.3 : 0.3, Z1 - Z0), matSolaio);
     s.position.set(0, y - 0.15, 0);
@@ -238,7 +328,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     casa.add(s);
   });
   // basamento
-  casa.add(blocco(X0 - 0.1, X1 + 0.1, 0, 0.12, Z0 - 0.1, Z1, taglio));
+  casa.add(blocco(X0 - 0.1, X1 + 0.1, 0, 0.12, Z0 - 0.1, Z1, taglioSolaio));
 
   // ---------------- muri perimetrali, piano per piano ----------------
   S.finestre = []; // aperture da serramento: { centro, lungo, w, y0, y1, piano, esterno: normale }
@@ -401,7 +491,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   S.posa = [];
   const aggiungiPosa = (geo, colore, ruvido, lista, scalaX = false) => {
     if (!lista.length) return;
-    const mat = materialePosa({ colore, ruvido, caduta: 0.6, durata: 0.12, varia: colore === C.rovere ? 0.22 : 0.06 });
+    const mat = materialePosa({ colore, ruvido, caduta: 0.6, durata: 0.12, varia: colore === C.rovere ? 0.2 : 0.06, venatura: colore === C.rovere ? 1 : 0 });
     S.posa.push(mat);
     const mesh = posati(geo, mat, lista);
     if (scalaX) {
@@ -419,13 +509,13 @@ export function creaScena(scene, { leggera = false } = {}) {
   aggiungiPosa(new BoxGeometry(1.2 * fatt, 0.04, 0.19 * fatt - 0.012), C.rovere, 0.55, voci.parquet, true);
   aggiungiPosa(new BoxGeometry(0.6 * fatt - 0.012, 0.04, 0.6 * fatt - 0.012), C.gres, 0.42, voci.gres);
   aggiungiPosa(new BoxGeometry(0.3 * fatt - 0.01, 0.035, 0.3 * fatt - 0.01), C.piastrBagno, 0.25, voci.bagno);
-  aggiungiPosa(new BoxGeometry(0.3 * fatt - 0.01, 0.025, 0.3 * fatt - 0.01), "#f1f3f2", 0.2, voci.pareteBagno);
+  aggiungiPosa(new BoxGeometry(0.3 * fatt - 0.01, 0.025, 0.3 * fatt - 0.01), "#cfd4d2", 0.2, voci.pareteBagno);
 
   // ---------------- serramenti: vecchi che escono, nuovi che entrano e si chiudono ----------------
   const telVecchio = new MeshStandardMaterial({ color: C.telaioVecchio, roughness: 0.85 });
-  const vetroVecchio = new MeshStandardMaterial({ color: "#7d8a8c", roughness: 0.4, transparent: true, opacity: 0.55 });
-  const telNuovo = new MeshStandardMaterial({ color: C.telaioNuovo, roughness: 0.45 });
-  S.vetroNuovo = new MeshStandardMaterial({ color: C.vetro, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.4, emissive: new Color("#ffc98a"), emissiveIntensity: 0 });
+  const vetroVecchio = new MeshStandardMaterial({ color: "#59625f", roughness: 0.35, metalness: 0.5, transparent: true, opacity: 0.62 });
+  const telNuovo = new MeshStandardMaterial({ color: C.telaioNuovo, roughness: 0.35, metalness: 0.3 });
+  S.vetroNuovo = new MeshStandardMaterial({ color: "#6f8894", roughness: 0.04, metalness: 0.85, envMapIntensity: 1.6, transparent: true, opacity: 0.5, emissive: new Color("#ffc98a"), emissiveIntensity: 0 });
   S.serramenti = [];
   const davanzale = new MeshStandardMaterial({ color: "#d9d6cf", roughness: 0.7 });
   S.finestre.forEach((f, i) => {
@@ -468,11 +558,11 @@ export function creaScena(scene, { leggera = false } = {}) {
   const GRONDA = L[3] + 0.6;
   const pend = Math.atan2(COLMO - GRONDA, 6.6);
   const lungFalda = Math.hypot(6.6, COLMO - GRONDA) + 0.08;
-  const tavolato = new MeshStandardMaterial({ color: "#8c7560", roughness: 0.9 });
+  const tavolato = materialeProc("legno", { rilievo: 0.02 });
   S.falde = [];
   [-1, 1].forEach((lato) => {
     const falda = new Group();
-    const lastra = new Mesh(new BoxGeometry(lungFalda, 0.22, Z1 - Z0 + 0.9), [tavolato, tavolato, tavolato, tavolato, taglio, tavolato]);
+    const lastra = new Mesh(new BoxGeometry(lungFalda, 0.22, Z1 - Z0 + 0.9), [tavolato, tavolato, tavolato, tavolato, taglioSolaio, tavolato]);
     lastra.castShadow = lastra.receiveShadow = true;
     lastra.position.set(0, -0.11, 0);
     falda.add(lastra);
@@ -523,6 +613,58 @@ export function creaScena(scene, { leggera = false } = {}) {
   tN.castShadow = tV.castShadow = true;
   tN.userData.servizio = tV.userData.servizio = "rifacimento-tetti";
   casa.add(tN, tV);
+
+  // ---------------- lattonerie: grondaie e pluviali ----------------
+  const rame = new MeshStandardMaterial({ color: "#6b4a36", roughness: 0.45, metalness: 0.75 });
+  [-1, 1].forEach((lato) => {
+    const gg = new CylinderGeometry(0.09, 0.09, Z1 - Z0 + 0.9, 10, 1, true, 0, Math.PI);
+    gg.rotateX(Math.PI / 2);
+    gg.rotateZ(-Math.PI / 2);
+    const gr = new Mesh(gg, rame);
+    rame.side = DoubleSide;
+    gr.position.set(lato * 6.7, GRONDA - 0.22, -0.1);
+    casa.add(gr);
+    const pl = new Mesh(new CylinderGeometry(0.05, 0.05, GRONDA - 0.3, 8), rame);
+    pl.position.set(lato * 6.3, (GRONDA - 0.3) / 2 + 0.05, Z0 - 0.12);
+    pl.castShadow = true;
+    casa.add(pl);
+  });
+
+  // ---------------- ponteggio sulla facciata (sale per tetto e cappotto, poi si smonta) ----------------
+  {
+    const tubi = [], tavole = [];
+    const zP = [-3.45, -1.72, 0, 1.72, 3.45], xP = [6.55, 7.5], livelli = 5, hL = 2.0;
+    const qZ = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+    const qX = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
+    for (let l = 0; l < livelli; l++) {
+      const y0 = 0.14 + l * hL, rit = l / livelli;
+      zP.forEach((z, zi) => {
+        xP.forEach((x) => tubi.push({ pos: new Vector3(x, y0 + hL / 2, z), sy: hL, ritardo: rit * 0.8 + zi * 0.01 }));
+        tubi.push({ pos: new Vector3(7.02, y0 + hL, z), q: qX, sy: 0.95, ritardo: rit * 0.8 + 0.1 });
+        if (zi < zP.length - 1) {
+          xP.forEach((x) => tubi.push({ pos: new Vector3(x, y0 + hL, z + 0.86), q: qZ, sy: 1.72, ritardo: rit * 0.8 + 0.08 }));
+          tubi.push({ pos: new Vector3(7.5, y0 + hL + 1.0, z + 0.86), q: qZ, sy: 1.72, ritardo: rit * 0.8 + 0.14 });
+          tavole.push({ pos: new Vector3(7.02, y0 + hL + 0.05, z + 0.86), ritardo: rit * 0.8 + 0.12 });
+        }
+      });
+    }
+    const gTubo = new CylinderGeometry(0.027, 0.027, 1, 6);
+    S.ponteggioTubi = materialePosa({ colore: "#9aa0a3", ruvido: 0.35, caduta: 0.9, durata: 0.2, varia: 0.1 });
+    S.ponteggioTubi.metalness = 0.85;
+    const mT = posati(gTubo, S.ponteggioTubi, tubi);
+    const o = new Object3D();
+    tubi.forEach((v, i) => {
+      o.position.copy(v.pos);
+      o.quaternion.copy(v.q || new Quaternion());
+      o.scale.set(1, v.sy, 1);
+      o.updateMatrix();
+      mT.setMatrixAt(i, o.matrix);
+    });
+    S.ponteggioTavole = materialePosa({ colore: "#a98a5e", ruvido: 0.8, caduta: 0.9, durata: 0.2, varia: 0.2, venatura: 1 });
+    const mV = posati(new BoxGeometry(0.86, 0.045, 1.68), S.ponteggioTavole, tavole);
+    mT.castShadow = mV.castShadow = true;
+    casa.add(mT, mV);
+  }
 
   // ---------------- cappotto: la facciata destra e quella cieca si rivestono ----------------
   S.cappotti = [];
@@ -727,6 +869,8 @@ export function applicaStato(S, st, tempo) {
   S.tegoleVecchie.userData.u.uPosa.value = st.tettoVecchio;
   S.tegoleNuove.userData.u.uPosa.value = st.tettoNuovo;
   S.cappottoMat.userData.u.uFronte.value = st.cappotto;
+  S.ponteggioTubi.userData.u.uPosa.value = st.ponteggio;
+  S.ponteggioTavole.userData.u.uPosa.value = st.ponteggio;
   S.cappotti.forEach((c) => (c.g.scale.x = 0.05 + 0.95 * ease(clamp01(st.cappotto * 1.4))));
   // consegna: la sezione si chiude
   S.fronte.forEach((g, i) => {
@@ -746,12 +890,12 @@ export function applicaStato(S, st, tempo) {
   // luce: dalla mattina al tardo pomeriggio
   const sera = st.sera;
   S.cielo.material.uniforms.uSera.value = sera;
-  S.fog.color.setRGB(0.86 + 0.12 * sera, 0.9 - 0.08 * sera, 0.92 - 0.3 * sera);
+  S.fog.color.setRGB(0.6 + 0.3 * sera, 0.7 - 0.05 * sera, 0.8 - 0.3 * sera);
   S.sole.color.setRGB(1, 0.94 - 0.24 * sera, 0.85 - 0.4 * sera);
-  S.sole.intensity = 3.4 - 1.6 * sera;
-  S.sole.position.set(16 + 8 * sera, 24 - 13 * sera, 20 - 4 * sera);
-  S.emi.intensity = 1.05 - 0.45 * sera;
-  S.emi.color.setRGB(0.87 + 0.1 * sera, 0.91 - 0.05 * sera, 0.94 - 0.18 * sera);
+  S.sole.intensity = 4.2 - 1.4 * sera;
+  S.sole.position.set(21 + 5 * sera, 15 - 6.5 * sera, 17 - 3 * sera);
+  S.emi.intensity = 0.55 - 0.2 * sera;
+  S.emi.color.setRGB(0.89 + 0.08 * sera, 0.91 - 0.05 * sera, 0.93 - 0.18 * sera);
   S.vetroNuovo.emissiveIntensity = st.luci * 2.2;
   S.lampada.emissiveIntensity = st.luci * 4;
   S.luciInterne.forEach((l) => (l.intensity = st.luci * 14));

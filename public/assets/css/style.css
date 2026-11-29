@@ -307,6 +307,10 @@ main { padding-top: var(--testata); }
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(242, 244, 243, 0.92) 0%, rgba(242, 244, 243, 0.7) 28%, rgba(242, 244, 243, 0) 52%);
 }
+/* Le scritte stanno su un livello proprio, sopra la tela che si ridisegna a ogni fotogramma: senza,
+   su smartphone il testo veniva ricalcolato a ogni scroll e sembrava tremare. */
+.hero__griglia, .hero__piede, .hero__mestieri { transform: translateZ(0); backface-visibility: hidden; }
+.hero__titolo, .hero__sotto, .hero__fase-nome, .hero__fase-testo { text-rendering: auto; }
 .hero__griglia { position: relative; z-index: 2; height: 100%; display: grid; align-items: center; pointer-events: none; }
 .hero__griglia > * { grid-area: 1 / 1; pointer-events: auto; }
 .hero__intro { max-width: 760px; padding-top: var(--testata); transition: opacity var(--t3) var(--curva), transform var(--t3) var(--curva); }
@@ -867,4 +871,10 @@ a.recapito:hover strong { transform: translateX(6px); }
 }
 @media (max-width: 600px) {
   .certificato .dati > div { grid-template-columns: 1fr; gap: 0; }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .hero__intro, .hero__fase { transform: none !important; transition: opacity var(--t3) var(--curva), visibility 0s var(--t3) !important; }
+  .hero[data-stato="intro"] .hero__intro, .hero[data-stato="fine"] .hero__intro, .hero[data-stato="fasi"] .hero__fase { transition: opacity var(--t3) var(--curva) !important; }
+  .hero__etichetta { transition: opacity var(--t2) var(--curva); }
 }

@@ -12,7 +12,10 @@
 import {
   ACESFilmicToneMapping,
   CatmullRomCurve3,
-  PCFSoftShadowMap,
+  PCFShadowMap,
+  PMREMGenerator,
+  Mesh,
+  SphereGeometry,
   PerspectiveCamera,
   Raycaster,
   Scene,
@@ -28,18 +31,20 @@ import { ANCORE, applicaStato, creaScena } from "./scena.js";
 import { Post } from "./post.js";
 
 gsap.registerPlugin(ScrollTrigger);
+// su telefono la barra degli indirizzi che compare e scompare non deve far ricalcolare lo scroll (le scritte tremavano)
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 // Percorso della camera: [p, posizione, punto guardato, spazio per il testo a sinistra (0..1)]
 const CAMERA = [
-  [0.0, [19, 9.4, 35], [0, 5.6, 0], 1],
-  [0.09, [18, 9.0, 33.4], [0, 5.6, 0], 1],
+  [0.0, [20, 6.2, 35], [0, 5.3, 0], 1],
+  [0.09, [18.6, 6.4, 33], [0, 5.3, 0], 1],
   [0.18, [8.5, 7.8, 21], [0.8, 5.4, -0.2], 0.25],
   [0.34, [-3.5, 5.2, 18], [-1.0, 3.4, -2.0], 0],
   [0.49, [3.5, 10.5, 15.5], [-0.2, 2.6, -0.6], 0],
   [0.62, [-7, 8.6, 18], [-0.6, 5.6, -1.2], 0],
   [0.73, [20, 6.6, 13.5], [3.2, 5.0, 0.0], 0],
   [0.85, [19, 17.5, 20], [1.0, 7.8, 0.0], 0.2],
-  [1.0, [20.5, 8.0, 32.5], [0, 5.8, 0], 1],
+  [1.0, [21.5, 5.4, 32], [0, 5.5, 0], 1],
 ];
 
 const easeSeg = (u) => u + (u * u * (3 - 2 * u) - u) * 0.7;
@@ -88,12 +93,26 @@ export function avvia(sezione, opzioni = {}) {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   host.appendChild(renderer.domElement);
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.5, 260);
   const S = creaScena(scene, { leggera });
   const post = new Post(renderer, { hdr: true, msaa: leggera ? 0 : 4 });
+
+  // riflessi e luce d'ambiente presi dal cielo della scena (mattina e tardo pomeriggio)
+  const pmrem = new PMREMGenerator(renderer);
+  const ambienti = [0, 1].map((sera) => {
+    const sc = new Scene();
+    const mat = S.cielo.material.clone();
+    mat.uniforms = { uSera: { value: sera } };
+    sc.add(new Mesh(new SphereGeometry(50, 24, 12), mat));
+    return pmrem.fromScene(sc, 0.03).texture;
+  });
+  pmrem.dispose();
+  scene.environment = ambienti[0];
+  scene.environmentIntensity = 0.32;
+  let ambienteAttivo = 0;
 
   // ---------------- qualità adattiva ----------------
   // 3: tutto · 2: senza profondità di campo · 1: senza bagliore · 0: senza polvere, DPR 1
@@ -101,6 +120,7 @@ export function avvia(sezione, opzioni = {}) {
   const DPR_MAX = 1.5;
   function applicaQualita() {
     post.dof = qualita >= 3 && !leggera;
+    post.ao = qualita >= 2 && !leggera;
     post.bloom = qualita >= 2 || (leggera && qualita >= 1);
     S.polvereAttiva = qualita >= 1;
     const dpr = fotogramma !== undefined ? 1 : Math.min(window.devicePixelRatio || 1, qualita === 0 ? 1 : DPR_MAX);
@@ -132,7 +152,7 @@ export function avvia(sezione, opzioni = {}) {
     const dpr = renderer.getPixelRatio();
     post.setSize(Math.round(W * dpr), Math.round(Hh * dpr));
     camera.aspect = aspetto;
-    camera.fov = aspetto < 1 ? 38 : 32;
+    camera.fov = aspetto < 1 ? 34 : 26;
     camera.updateProjectionMatrix();
     S.polvere.material.uniforms.uPx.value = dpr;
     sporco = true;
@@ -140,7 +160,7 @@ export function avvia(sezione, opzioni = {}) {
 
   // ---------------- stato animato e timeline ----------------
   const st = {
-    polvere: 1, vecchiFili: 1, tramezzo: 0, porta: 0, cavi: 0, tubi: 0, quadri: 0, impiantiLuce: 1,
+    ponteggio: 0, polvere: 1, vecchiFili: 1, tramezzo: 0, porta: 0, cavi: 0, tubi: 0, quadri: 0, impiantiLuce: 1,
     posa: 0, pittura: [0, 0, 0], finVecchie: 0, finNuove: 0, chiusura: 0,
     tettoVecchio: 0, tettoNuovo: 0, cappotto: 0, arredi: 0, facciata: 0, sera: 0, luci: 0,
   };
@@ -163,7 +183,9 @@ export function avvia(sezione, opzioni = {}) {
   a("chiusura", 0.74, 0.775, 1);
   a("tettoVecchio", 0.785, 0.825, 1);
   a("tettoNuovo", 0.81, 0.865, 1);
-  a("cappotto", 0.835, 0.895, 1);
+  a("ponteggio", 0.768, 0.8, 1);
+  a("cappotto", 0.835, 0.89, 1);
+  a("ponteggio", 0.89, 0.915, 0);
   a("arredi", 0.87, 0.905, 1);
   a("facciata", 0.905, 0.958, 1);
   a("sera", 0.915, 1.0, 1);
@@ -182,7 +204,7 @@ export function avvia(sezione, opzioni = {}) {
     percorso.pos.getPoint(t, camera.position);
     percorso.guarda.getPoint(t, target);
     // schermi stretti: la camera si allontana perché l'edificio entri in larghezza
-    const k = aspetto >= 1.5 ? 1 : 1 + (1.5 / aspetto - 1) * 0.32;
+    const k = (aspetto >= 1.5 ? 1 : 1 + (1.5 / aspetto - 1) * 0.32) * (aspetto < 1 ? 1.1 : 1.2);
     tmp.subVectors(camera.position, target).multiplyScalar(k);
     // a scena finita si può girare intorno trascinando
     if (orbita.az || orbita.el) {
@@ -190,7 +212,7 @@ export function avvia(sezione, opzioni = {}) {
       tmp.y += orbita.el * 6;
     }
     // un respiro lento, più evidente all'inizio
-    respiro = (p < 0.12 ? 1 : 0.35) * (fotogramma === undefined ? 1 : 0);
+    respiro = (p < 0.12 ? 1 : 0.35) * (fotogramma === undefined && !leggera ? 1 : 0);
     tmp.x += Math.sin(tempo * 0.25) * 0.35 * respiro;
     tmp.y += Math.sin(tempo * 0.19) * 0.18 * respiro;
     // su schermi larghi, all'inizio e alla fine l'edificio si sposta a destra per lasciare posto al titolo
@@ -220,8 +242,9 @@ export function avvia(sezione, opzioni = {}) {
   function aggiornaUI(p) {
     let i = fasi.findIndex((f) => p >= f.da && p < f.a);
     if (i < 0) i = fasi.length - 1;
-    const stato = p < 0.075 ? "intro" : p > 0.93 ? "fine" : "fasi";
-    if (sezione.dataset.stato !== stato) sezione.dataset.stato = stato;
+    const era = sezione.dataset.stato;
+    const stato = p < (era === "intro" ? 0.08 : 0.055) ? "intro" : p > (era === "fine" ? 0.915 : 0.935) ? "fine" : "fasi";
+    if (era !== stato) sezione.dataset.stato = stato;
     if (barra) barra.style.transform = `scaleX(${p.toFixed(4)})`;
     if (i !== faseCorrente) {
       faseCorrente = i;
@@ -257,7 +280,7 @@ export function avvia(sezione, opzioni = {}) {
       // vicino ai bordi di fase l'etichetta si spegne
       const u = (p - f.da) / (f.a - f.da);
       const vis = dentro && u > 0.12 && u < 0.92;
-      etichetta.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      etichetta.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
       etichetta.classList.toggle("is-visibile", vis);
       etichetta.classList.toggle("is-sinistra", x > W * 0.62);
     } else if (etichetta) etichetta.classList.remove("is-visibile");
@@ -330,6 +353,10 @@ export function avvia(sezione, opzioni = {}) {
     ultimoT = ora;
     sporco = false;
     applicaStato(S, st, tempo);
+    const amb = st.sera > 0.5 ? 1 : 0;
+    if (amb !== ambienteAttivo) { ambienteAttivo = amb; scene.environment = ambienti[amb]; }
+    scene.environmentIntensity = 0.32 + 0.3 * st.sera;
+    post.mFinale.uniforms.uSera.value = st.sera;
     posizionaCamera(p, tempo);
     aggiornaUI(p);
     post.render(scene, camera, tempo, camera.position.distanceTo(target));
@@ -357,9 +384,9 @@ export function avvia(sezione, opzioni = {}) {
   }
 
   // ---------------- scroll ----------------
-  const lenis = new Lenis({ lerp: 0.1, anchors: true, autoRaf: false });
-  lenis.on("scroll", ScrollTrigger.update);
-  const tick = (t) => lenis.raf(t * 1000);
+  const lenis = leggera ? null : new Lenis({ lerp: 0.1, anchors: true, autoRaf: false });
+  if (lenis) lenis.on("scroll", ScrollTrigger.update);
+  const tick = (t) => lenis && lenis.raf(t * 1000);
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
   const trigger = ScrollTrigger.create({
@@ -367,7 +394,7 @@ export function avvia(sezione, opzioni = {}) {
     start: "top top",
     end: "bottom bottom",
     animation: tl,
-    scrub: 0.7,
+    scrub: leggera ? 0.5 : 0.8,
   });
   const loop = () => {
     if (visibile && !document.hidden) disegna(performance.now());
@@ -392,14 +419,15 @@ export function avvia(sezione, opzioni = {}) {
     lenis,
     vaiA(p) {
       const y = trigger.start + (trigger.end - trigger.start) * p;
-      lenis.scrollTo(y, { duration: 1.6 });
+      if (lenis) lenis.scrollTo(y, { duration: 1.6 });
+      else window.scrollTo(0, y);
     },
     distruggi() {
       spento = true;
       gsap.ticker.remove(loop);
       gsap.ticker.remove(tick);
       trigger.kill();
-      lenis.destroy();
+      if (lenis) lenis.destroy();
       io.disconnect();
       ro.disconnect();
       renderer.dispose();

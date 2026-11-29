@@ -39,13 +39,19 @@
 
   /* ---------- Testata: fondo allo scroll, si nasconde scendendo ---------- */
   var testata = $(".testata");
-  var ultimoY = window.scrollY;
-  alloScroll.push(function (y) {
+  var ultimoY = window.scrollY, ancoraY = window.scrollY;
+  var heroEl = $("[data-hero]");
+  alloScroll.push(function (y, vh) {
     if (!testata) return;
     testata.classList.toggle("is-scorsa", y > 12);
+    // dentro l'hero la testata resta ferma; altrove si nasconde solo dopo 48 px nello stesso verso
+    // (con soglie piccole, sul telefono compariva e spariva a ogni esitazione del dito)
+    var fineHero = heroEl ? heroEl.offsetTop + heroEl.offsetHeight - vh * 0.5 : 480;
     var menuAperto = doc.classList.contains("menu-aperto");
-    if (!menuAperto && y > 480 && y > ultimoY + 6) testata.classList.add("is-nascosta");
-    else if (y < ultimoY - 6 || y < 480) testata.classList.remove("is-nascosta");
+    if ((y > ultimoY) !== (ultimoY > ancoraY) && y !== ultimoY) ancoraY = ultimoY;
+    if (y < fineHero || menuAperto) testata.classList.remove("is-nascosta");
+    else if (y - ancoraY > 48) testata.classList.add("is-nascosta");
+    else if (ancoraY - y > 48) testata.classList.remove("is-nascosta");
     ultimoY = y;
   });
 
