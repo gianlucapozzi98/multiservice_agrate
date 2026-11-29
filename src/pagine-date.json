@@ -1,90 +1,94 @@
 {
  "/": {
-  "data": "2026-11-10",
-  "hash": "3c8339069db1"
+  "data": "2026-11-29",
+  "hash": "a1ff356e4e66"
+ },
+ "/accessibilita/": {
+  "data": "2026-11-29",
+  "hash": "c4675cc38af8"
  },
  "/certificazioni/": {
-  "data": "2026-11-10",
-  "hash": "8e46572ccacd"
+  "data": "2026-11-29",
+  "hash": "70330b691150"
  },
  "/chi-siamo/": {
-  "data": "2026-11-10",
-  "hash": "72ffb3d28058"
+  "data": "2026-11-29",
+  "hash": "869d53ccec55"
  },
  "/contatti/": {
-  "data": "2026-11-10",
-  "hash": "fabb10697d57"
+  "data": "2026-11-29",
+  "hash": "9b18641cb7de"
  },
  "/cookie-policy/": {
-  "data": "2026-11-10",
-  "hash": "db64baea3f0f"
+  "data": "2026-11-29",
+  "hash": "1fe7188a534f"
  },
  "/facciate-e-cappotto-termico/": {
-  "data": "2026-11-10",
-  "hash": "67a8883dc752"
+  "data": "2026-11-29",
+  "hash": "c3a23214273d"
  },
  "/imbiancature/": {
-  "data": "2026-11-10",
-  "hash": "a7e9a2136daf"
+  "data": "2026-11-29",
+  "hash": "ddfbe2896863"
  },
  "/impianti-elettrici-ed-idraulici/": {
-  "data": "2026-11-10",
-  "hash": "481d5610575a"
+  "data": "2026-11-29",
+  "hash": "8870573b7936"
  },
  "/lavori/": {
-  "data": "2026-11-10",
-  "hash": "847f50594eea"
+  "data": "2026-11-29",
+  "hash": "3b498dc5874d"
  },
  "/lavori/agrate-brianza-via-matteotti/": {
-  "data": "2026-11-10",
-  "hash": "d80478d938d5"
+  "data": "2026-11-29",
+  "hash": "64efb2199973"
  },
  "/lavori/burago-di-molgora/": {
-  "data": "2026-11-10",
-  "hash": "3ff0917edef9"
+  "data": "2026-11-29",
+  "hash": "2cc285d98d7c"
  },
  "/lavori/merate/": {
-  "data": "2026-11-10",
-  "hash": "737c43f74a08"
+  "data": "2026-11-29",
+  "hash": "03e2866775a0"
  },
  "/lavori/milano/": {
-  "data": "2026-11-10",
-  "hash": "828a241c3dfd"
+  "data": "2026-11-29",
+  "hash": "15de8c1f3c12"
  },
  "/lavori/monza-corso-milano/": {
-  "data": "2026-11-10",
-  "hash": "e525c5baf50f"
+  "data": "2026-11-29",
+  "hash": "6a19534c7262"
  },
  "/lavori/monza-via-viotti/": {
-  "data": "2026-11-10",
-  "hash": "fa3c89ac5bb5"
+  "data": "2026-11-29",
+  "hash": "afdf758c824a"
  },
- "/lavori/prova-1-agrate/": {
-  "data": "2026-11-10",
-  "hash": "748baf4afdf6"
+ "/note-legali/": {
+  "data": "2026-11-29",
+  "hash": "0a047623b1de"
  },
  "/privacy-policy/": {
-  "data": "2026-11-10",
-  "hash": "775cf1795304"
+  "data": "2026-11-29",
+  "hash": "db05a06134e7"
  },
  "/rifacimento-tetti/": {
-  "data": "2026-11-10",
-  "hash": "e9a66aa46296"
+  "data": "2026-11-29",
+  "hash": "18e84918110f"
  },
  "/ristrutturazioni/": {
-  "data": "2026-11-10",
-  "hash": "5905c0fa970a"
+  "data": "2026-11-29",
+  "hash": "adc86f587380"
  },
  "/rivestimenti/": {
-  "data": "2026-11-10",
-  "hash": "7f9f007b171b"
+  "data": "2026-11-29",
+  "hash": "e69394bbad1f"
  },
  "/serramenti/": {
-  "data": "2026-11-10",
-  "hash": "b91cd5dd3320"
+  "data": "2026-11-29",
+  "hash": "5bbd299eb05c"
  },
  "/servizi/": {
-  "data": "2026-11-10",
-  "hash": "000b37dcb585"
+  "data": "2026-11-29",
+  "hash": "4d63197117ca"
  }
 }
