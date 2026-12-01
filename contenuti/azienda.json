@@ -35,11 +35,11 @@
   "capitale_sociale": "",
 
   "orari": [
-    { "giorni": "Lunedì – Venerdì", "ore": "8:30 – 12:30 · 15:00 – 19:00" },
+    { "giorni": "Lunedì – Venerdì", "ore": "9:00 – 12:30 · 15:00 – 19:00" },
     { "giorni": "Sabato e domenica", "ore": "Chiuso" }
   ],
   "orari_schema": [
-    { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "08:30", "chiude": "12:30" },
+    { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "09:00", "chiude": "12:30" },
     { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "15:00", "chiude": "19:00" }
   ],
 
