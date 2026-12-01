@@ -307,8 +307,11 @@ def senza_em(testo):
 # (vedi README). Mettere True per mostrarle nella scheda del lavoro.
 MOSTRA_VIA = False
 
-ORDINE_SERVIZI = ["ristrutturazioni", "impianti-elettrici-ed-idraulici", "rivestimenti", "imbiancature",
-                  "serramenti", "rifacimento-tetti", "facciate-e-cappotto-termico"]
+# I sette mestieri mostrati nella scena dell'hero (una fase ciascuno)...
+ORDINE_SCENA = ["ristrutturazioni", "impianti-elettrici-ed-idraulici", "rivestimenti", "imbiancature",
+                "serramenti", "rifacimento-tetti", "facciate-e-cappotto-termico"]
+# ...e tutti i servizi, nell'ordine di menu, elenchi e modulo: prima quelli della scena, poi gli altri di servizi.json
+ORDINE_SERVIZI = ORDINE_SCENA + [s["slug"] for s in SERVIZI if s["slug"] not in ORDINE_SCENA]
 
 
 # --------------------------------------------------------------------------
@@ -384,7 +387,7 @@ def fotogramma_html(orient, n, eager=False, cls="", alt=""):
 def hero_scena():
     fasi = hero_fasi_json()
     mestieri = []
-    for slug in ORDINE_SERVIZI:
+    for slug in ORDINE_SCENA:
         s = SERV_BY_SLUG[slug]
         mestieri.append(
             f'<li><a href="/{slug}/" data-servizio="{slug}" data-nome="{esc(s["nome_esteso"])}">'
@@ -456,7 +459,7 @@ def hero_scena():
       <a class="link" data-fase-link href="/servizi/" tabindex="-1" hidden>Scopri il servizio</a>
     </div>
   </div>
-  <nav class="hero__mestieri" aria-label="I sette mestieri di Multiservice"><ol>{"".join(mestieri)}</ol></nav>
+  <nav class="hero__mestieri" aria-label="I mestieri mostrati nell'animazione"><ol>{"".join(mestieri)}</ol></nav>
   <div class="hero__piede contenitore">
     <a class="hero__salta link" href="#interlocutore">Salta l'animazione</a>
     <span class="hero__scorri" aria-hidden="true">Scorri: la casa si rinnova</span>
@@ -475,20 +478,25 @@ def hero_scena():
 <script type="application/json" id="hero-fasi">{ld_json(fasi)}</script>"""
 
 
-# ---------------- un solo interlocutore: i 7 mestieri ----------------
+# ---------------- un solo interlocutore: tutti i servizi ----------------
 def mestieri():
     righe = []
     for i, slug in enumerate(ORDINE_SERVIZI):
         s = SERV_BY_SLUG[slug]
-        info = immagine(s["copertina"]["src"])
-        piccola = src_w(info, min(info["widths"], key=lambda x: abs(x - 480)))
         mod = " mestiere--impianti" if slug == "impianti-elettrici-ed-idraulici" else ""
+        foto, mini = "", ""
+        if s.get("copertina"):  # i servizi senza foto non hanno l'immagine che segue il cursore
+            info = immagine(s["copertina"]["src"])
+            piccola = src_w(info, min(info["widths"], key=lambda x: abs(x - 480)))
+            foto = f' data-foto="{piccola}" data-alt="{esc(s["copertina"]["alt"])}"'
+            mini = f'<span class="mestiere__mini">{img(s["copertina"]["src"], "", "120px", prefer=480)}</span>'
+        else:
+            mod += " mestiere--senza-foto"
         righe.append(
-            f'<li class="mestiere{mod}" data-rivela><a href="/{slug}/" data-foto="{piccola}" data-alt="{esc(s["copertina"]["alt"])}">'
+            f'<li class="mestiere{mod}" data-rivela><a href="/{slug}/"{foto}>'
             f'<span class="mestiere__icona">{icon(s["icona"])}</span>'
             f'<span class="mestiere__nome">{esc(s["nome_esteso"])}</span>'
-            f'<span class="mestiere__testo">{esc(s["sommario"])}</span>'
-            f'<span class="mestiere__mini">{img(s["copertina"]["src"], "", "120px", prefer=480)}</span></a></li>'
+            f'<span class="mestiere__testo">{esc(s["sommario"])}</span>{mini}</a></li>'
         )
     return ('<ol class="mestieri">' + "".join(righe) + "</ol>"
             '<div class="mestieri__foto" aria-hidden="true"><img alt="" decoding="async"><span>Vedi</span></div>')
@@ -1190,6 +1198,14 @@ def build_service_pages():
   <p>Non trovi la risposta? Chiamaci al <a class="link" href="tel:{A["telefono_href"]}">{esc(A["telefono"])}</a>.</p></div>
   <div class="domande__lista">{faq}</div>
 </div></section>"""
+        galleria_html = ""
+        if s.get("galleria"):
+            galleria_html = f"""<section class="sezione sezione--bianca" id="galleria"><div class="contenitore">
+  <div class="sezione__testa">{titolo_righe("h2", esc(s.get("galleria_titolo") or "Foto"))}</div>
+  {galleria([dict(src=g["src"], alt=g["alt"]) for g in s["galleria"]], "g-" + s["slug"])}
+  {note}
+</div></section>"""
+        cop = s.get("copertina") or {}
         body = f"""<section class="sezione"><div class="contenitore servizio">
   <div class="servizio__testo testo-lungo">
     <p class="intro">{esc(s["lead"])}</p>
@@ -1200,11 +1216,7 @@ def build_service_pages():
     <ul class="spunte">{punti}</ul>
   </div>
 </div></section>
-<section class="sezione sezione--bianca" id="galleria"><div class="contenitore">
-  <div class="sezione__testa">{titolo_righe("h2", esc(s["galleria_titolo"]))}</div>
-  {galleria([dict(src=g["src"], alt=g["alt"]) for g in s["galleria"]], "g-" + s["slug"])}
-  {note}
-</div></section>
+{galleria_html}
 {lavori_html}
 {faq_html}
 {sezione_contatto(servizio=s["slug"])}
@@ -1228,10 +1240,10 @@ def build_service_pages():
             "nav": "servizi",
             "h1": s["h1"],
             "lead": esc(s["sommario"]),
-            "hero_img": s["copertina"]["src"],
-            "hero_alt": s["copertina"]["alt"],
+            "hero_img": cop.get("src"),
+            "hero_alt": cop.get("alt", ""),
             "breadcrumb": [["Servizi", "/servizi/"], [s["nome_esteso"], f'/{s["slug"]}/']],
-            "og_img": s["copertina"]["src"],
+            "og_img": cop.get("src"),
             "jsonld_extra": ld_extra,
         }
         meta["_form_href"] = "#preventivo"

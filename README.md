@@ -6,7 +6,8 @@ Sito statico (HTML, CSS e JavaScript, nessun framework) generato da uno script P
 build.py                genera il sito in public/ (python3 build.py)
 contenuti/
   azienda.json          dati aziendali: telefoni, email, sedi, P.IVA, orari, zone, recensioni, certificazioni
-  servizi.json          i 7 servizi: testi, elenco lavorazioni, galleria foto, domande frequenti
+  servizi.json          i servizi (10): testi, elenco lavorazioni, galleria foto, domande frequenti; i primi 7 sono
+                        quelli dell'animazione in home (ORDINE_SCENA in build.py), gli altri si aggiungono in coda
   categorie-lavori.json tipologie dei lavori (filtri della pagina Lavori)
   lavori/<nome>.json    un file per cantiere: testi e foto prima / durante / dopo / confronto;
                         il nome del file è l'indirizzo della pagina (/lavori/<nome>/)
@@ -184,6 +185,7 @@ I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggia
 - [ ] **Accreditamento degli enti di certificazione**: verificare che TNV Europe (ISO 9001) e Certifica.srl (F-Gas) siano accreditati (es. Accredia o ente equivalente nell'ambito IAF/EA). Finché non è verificato il sito riporta i certificati come fatti (ente, numero, scadenza) senza farne un argomento di vendita.
 - [ ] **Scadenze dei certificati**: ISO 9001:2015 n. 250718-00093-078 **valido fino al 17/07/2028**; F-Gas n. CI00439 **valido fino al 01/02/2029**; attestazione SOA n. 584/74/24 (OG 1, classifica III) **verifica triennale entro il 02/04/2029, scadenza 02/04/2031** (la SOA richiede anche che la ISO 9001 resti valida). Nella scansione pubblicata della SOA i codici fiscali delle persone sono coperti. Al rinnovo aggiornare `certificazioni` in `contenuti/azienda.json` e le scansioni in `foto/certificazioni/`.
 - [ ] **Vie dei cantieri**: nei testi pubblici compare solo il comune (`MOSTRA_VIA = False` in `build.py`). Se il cliente vuole mostrare la via dei condomini, mettere `True`. Restano le vie negli indirizzi delle pagine (`/lavori/monza-via-viotti/`, non modificabili per i redirect) e in alcune descrizioni delle foto (`descrizioni` nei file dei lavori).
+- [ ] **Nuovi settori** (aggiunti dall'elenco fornito dal cliente): «Ristrutturazione di immobili industriali», «Impianti fotovoltaici», «Progettazione e pratiche edilizie». I testi sono stati scritti solo a partire dal nome del settore e da quanto il sito diceva già: **da far confermare**. Fotovoltaico e progettazione non hanno foto (pagina senza galleria): aggiungere `copertina` e `galleria` in `contenuti/servizi.json` appena ci sono foto di lavori reali. Gli immobili industriali usano le foto delle coperture di capannoni già presenti. Mancano anche le domande frequenti (`faq`) dei tre settori.
 - [ ] **Serramenti**: le foto sono di prodotti a catalogo / showroom (dichiarato nella pagina). Meglio installazioni reali.
 - [ ] **«Sopralluogo gratuito»**: il sito dice «senza impegno». Se è anche gratuito, scriverlo aumenta le richieste.
 - [ ] **Google Business**: link aggiornato (`google_recensioni`) e invito ai clienti a lasciare una recensione (oggi 3; nel sito ne compaiono 2, riportate testualmente, con il link a Google per leggerle tutte).

@@ -1,94 +1,106 @@
 {
  "/": {
   "data": "2026-12-01",
-  "hash": "38245d4e3f6c"
+  "hash": "c40fe0327e9c"
  },
  "/accessibilita/": {
   "data": "2026-12-01",
-  "hash": "8859a8927461"
+  "hash": "6d5f80f8c55c"
  },
  "/certificazioni/": {
   "data": "2026-12-01",
-  "hash": "f6e2671ba364"
+  "hash": "d5312b537f57"
  },
  "/chi-siamo/": {
   "data": "2026-12-01",
-  "hash": "92fae4f0e53e"
+  "hash": "cbf61f33eeaa"
  },
  "/contatti/": {
   "data": "2026-12-01",
-  "hash": "e90574e41ddc"
+  "hash": "636806dfc0e5"
  },
  "/cookie-policy/": {
   "data": "2026-12-01",
-  "hash": "a66a90927e2c"
+  "hash": "9077c7a3e243"
  },
  "/facciate-e-cappotto-termico/": {
   "data": "2026-12-01",
-  "hash": "23e0950ffea4"
+  "hash": "9e195d0cf5ad"
  },
  "/imbiancature/": {
   "data": "2026-12-01",
-  "hash": "573d07a3e23f"
+  "hash": "149afe2c1a03"
+ },
+ "/immobili-industriali/": {
+  "data": "2026-12-01",
+  "hash": "c02396e1f8b8"
  },
  "/impianti-elettrici-ed-idraulici/": {
   "data": "2026-12-01",
-  "hash": "0d6da917299f"
+  "hash": "2a2bbe404aff"
+ },
+ "/impianti-fotovoltaici/": {
+  "data": "2026-12-01",
+  "hash": "175d157621a2"
  },
  "/lavori/": {
   "data": "2026-12-01",
-  "hash": "35697bffdf04"
+  "hash": "9fd5d7dea518"
  },
  "/lavori/agrate-brianza-via-matteotti/": {
   "data": "2026-12-01",
-  "hash": "18dbf519d92d"
+  "hash": "e12ff324855f"
  },
  "/lavori/burago-di-molgora/": {
   "data": "2026-12-01",
-  "hash": "a75e76f46aa6"
+  "hash": "44c6d95d91b2"
  },
  "/lavori/merate/": {
   "data": "2026-12-01",
-  "hash": "9ea4ed739892"
+  "hash": "057b2bda15d3"
  },
  "/lavori/milano/": {
   "data": "2026-12-01",
-  "hash": "0b426278db40"
+  "hash": "fdcc04430110"
  },
  "/lavori/monza-corso-milano/": {
   "data": "2026-12-01",
-  "hash": "e1a91a975ce0"
+  "hash": "9ff198b92d34"
  },
  "/lavori/monza-via-viotti/": {
   "data": "2026-12-01",
-  "hash": "5e20d0c409e1"
+  "hash": "00037764563b"
  },
  "/note-legali/": {
   "data": "2026-12-01",
-  "hash": "dceec0b2c8e1"
+  "hash": "383ff1490630"
  },
  "/privacy-policy/": {
   "data": "2026-12-01",
-  "hash": "79fe36b50858"
+  "hash": "459667f2a878"
+ },
+ "/progettazione-e-pratiche-edilizie/": {
+  "data": "2026-12-01",
+  "hash": "5c009dca7ef2"
  },
  "/rifacimento-tetti/": {
   "data": "2026-12-01",
-  "hash": "7ed89ad42745"
+  "hash": "9ce9a42f7b8e"
  },
  "/ristrutturazioni/": {
   "data": "2026-12-01",
-  "hash": "0e97b00409de"
+  "hash": "e8ce69bf48bb"
  },
  "/rivestimenti/": {
   "data": "2026-12-01",
-  "hash": "1faf8a6cab75"
+  "hash": "8304122395ec"
  },
  "/serramenti/": {
   "data": "2026-12-01",
-  "hash": "747b4460fde0"
+  "hash": "24124b91c1e3"
  },
  "/servizi/": {
   "data": "2026-12-01",
-  "hash": "5ef9e7dc26a4"
+  "hash": "094a5068580d"
  }
 }

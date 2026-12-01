@@ -881,3 +881,8 @@ a.recapito:hover strong { transform: translateX(6px); }
   .hero[data-stato="intro"] .hero__intro, .hero[data-stato="fine"] .hero__intro, .hero[data-stato="fasi"] .hero__fase { transition: opacity var(--t3) var(--curva) !important; }
   .hero__etichetta { transition: opacity var(--t2) var(--curva); }
 }
+
+/* servizi ancora senza foto: la riga usa tutta la larghezza anche su telefono */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .mestiere--senza-foto a { grid-template-columns: minmax(0, 1fr); }
+}
