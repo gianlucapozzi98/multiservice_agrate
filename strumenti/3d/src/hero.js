@@ -28,6 +28,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { ANCORE, applicaStato, creaScena } from "./scena.js";
+import { impostaLeggero } from "./materiali.js";
 import { Post } from "./post.js";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -47,7 +48,6 @@ const CAMERA = [
   [1.0, [21.5, 5.4, 32], [0, 5.5, 0], 1],
 ];
 
-const easeSeg = (u) => u + (u * u * (3 - 2 * u) - u) * 0.7;
 
 class Percorso {
   constructor() {
@@ -56,19 +56,34 @@ class Percorso {
     this.guarda = new CatmullRomCurve3(CAMERA.map((k) => new Vector3(...k[2])), false, "centripetal");
     this.n = CAMERA.length - 1;
     this.sposta = CAMERA.map((k) => k[3]);
+    // Avanzamento lungo il percorso: una cubica monotona (Fritsch-Carlson) attraverso i punti chiave.
+    // Con tratti lineari la camera cambiava velocità di colpo a ogni punto chiave, e si vedeva come uno scatto.
+    const x = this.p, n = this.n;
+    const sec = [];
+    for (let i = 0; i < n; i++) sec.push(1 / (x[i + 1] - x[i]));
+    this.m = [sec[0]];
+    for (let i = 1; i < n; i++) {
+      const w1 = 2 * (x[i + 1] - x[i]) + (x[i] - x[i - 1]), w2 = (x[i + 1] - x[i]) + 2 * (x[i] - x[i - 1]);
+      this.m.push((w1 + w2) / (w1 / sec[i - 1] + w2 / sec[i]));
+    }
+    this.m.push(sec[n - 1]);
   }
-  spazio(p) {
+  segmento(p) {
     let i = 0;
     while (i < this.n - 1 && p > this.p[i + 1]) i++;
-    const u = Math.min(1, Math.max(0, (p - this.p[i]) / (this.p[i + 1] - this.p[i])));
-    const e = u * u * (3 - 2 * u);
+    const h = this.p[i + 1] - this.p[i];
+    return [i, Math.min(1, Math.max(0, (p - this.p[i]) / h)), h];
+  }
+  spazio(p) {
+    const [i, u] = this.segmento(p);
+    const e = u * u * u * (u * (u * 6 - 15) + 10);
     return this.sposta[i] + (this.sposta[i + 1] - this.sposta[i]) * e;
   }
   t(p) {
-    let i = 0;
-    while (i < this.n - 1 && p > this.p[i + 1]) i++;
-    const u = Math.min(1, Math.max(0, (p - this.p[i]) / (this.p[i + 1] - this.p[i])));
-    return (i + easeSeg(u)) / this.n;
+    const [i, u, h] = this.segmento(p);
+    const u2 = u * u, u3 = u2 * u;
+    const y = (2 * u3 - 3 * u2 + 1) * i + (u3 - 2 * u2 + u) * h * this.m[i] + (-2 * u3 + 3 * u2) * (i + 1) + (u3 - u2) * h * this.m[i + 1];
+    return Math.min(1, Math.max(0, y / this.n));
   }
 }
 
@@ -97,6 +112,7 @@ export function avvia(sezione, opzioni = {}) {
   host.appendChild(renderer.domElement);
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.5, 260);
+  impostaLeggero(leggera);
   const S = creaScena(scene, { leggera });
   const post = new Post(renderer, { hdr: true, msaa: leggera ? 0 : 4 });
 
@@ -117,27 +133,34 @@ export function avvia(sezione, opzioni = {}) {
   // ---------------- qualità adattiva ----------------
   // 3: tutto · 2: senza profondità di campo · 1: senza bagliore · 0: senza polvere, DPR 1
   let qualita = fotogramma !== undefined ? 3 : leggera ? 1 : 3;
-  const DPR_MAX = 1.5;
+  // Tetto di risoluzione: 1,5 su desktop, 1,25 sui telefoni. Se non basta a tenere il ritmo, dopo gli
+  // effetti si abbassa a gradini anche la risoluzione di disegno: meglio un filo meno nitido che a scatti.
+  const DPR_MAX = leggera ? 1.25 : 1.5;
+  const SCALE = [1, 0.85, 0.72, 0.6];
+  let scala = 0;
   function applicaQualita() {
     post.dof = qualita >= 3 && !leggera;
     post.ao = qualita >= 2 && !leggera;
     post.bloom = qualita >= 2 || (leggera && qualita >= 1);
     S.polvereAttiva = qualita >= 1;
-    const dpr = fotogramma !== undefined ? 1 : Math.min(window.devicePixelRatio || 1, qualita === 0 ? 1 : DPR_MAX);
-    if (renderer.getPixelRatio() !== dpr) {
+    const dpr = fotogramma !== undefined ? 1 : Math.min(window.devicePixelRatio || 1, DPR_MAX) * SCALE[scala];
+    if (Math.abs(renderer.getPixelRatio() - dpr) > 0.001) {
       renderer.setPixelRatio(dpr);
       dimensiona();
     }
   }
   const tempi = [];
   function misura(dt) {
-    if (fotogramma !== undefined || qualita === 0) return;
-    tempi.push(dt);
-    if (tempi.length < 50) return;
-    const media = tempi.reduce((a, b) => a + b, 0) / tempi.length;
+    if (fotogramma !== undefined || (qualita === 0 && scala === SCALE.length - 1)) return;
+    tempi.push(Math.min(dt, 100));
+    if (tempi.length < 36) return;
+    // si guarda la mediana: un singolo fotogramma lento (compilazione degli shader, altro lavoro) non conta
+    const ord = tempi.slice().sort((x, y) => x - y);
+    const mediana = ord[ord.length >> 1];
     tempi.length = 0;
-    if (media > 23) {
-      qualita--;
+    if (mediana > 19.5) {
+      if (qualita > 0) qualita--;
+      else scala++;
       applicaQualita();
     }
   }
@@ -280,7 +303,7 @@ export function avvia(sezione, opzioni = {}) {
       // vicino ai bordi di fase l'etichetta si spegne
       const u = (p - f.da) / (f.a - f.da);
       const vis = dentro && u > 0.12 && u < 0.92;
-      etichetta.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      etichetta.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
       etichetta.classList.toggle("is-visibile", vis);
       etichetta.classList.toggle("is-sinistra", x > W * 0.62);
     } else if (etichetta) etichetta.classList.remove("is-visibile");
@@ -346,9 +369,11 @@ export function avvia(sezione, opzioni = {}) {
     orbita.az += (orbita.azT - orbita.az) * 0.08;
     orbita.el += (orbita.elT - orbita.el) * 0.08;
     if (Math.abs(orbita.azT - orbita.az) > 0.0005) sporco = true;
-    // fermi da un po': 20 fotogrammi al secondo bastano per polvere, respiro e grana
-    const pigro = ora - fermoDa > 1200 && !trascina;
-    if (pigro && ora - ultimoT < 48 && !sporco) return;
+    // fermi da un po': se nulla si muove non si ridisegna affatto (immagine perfettamente ferma);
+    // se c'è ancora polvere nell'aria o la camera "respira", bastano 30 fotogrammi al secondo
+    const pigro = ora - fermoDa > 900 && !trascina;
+    const vivo = (st.polvere > 0.01 && S.polvereAttiva !== false) || respiro > 0;
+    if (pigro && !sporco && (!vivo || ora - ultimoT < 32)) return;
     const dt = ultimoT ? ora - ultimoT : 16;
     ultimoT = ora;
     sporco = false;
@@ -384,8 +409,28 @@ export function avvia(sezione, opzioni = {}) {
   }
 
   // ---------------- scroll ----------------
-  const lenis = leggera ? null : new Lenis({ lerp: 0.1, anchors: true, autoRaf: false });
-  if (lenis) lenis.on("scroll", ScrollTrigger.update);
+  const lenis = leggera ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: true, autoRaf: false });
+  // Con lo scroll guidato da JavaScript un blocco "sticky" può restare indietro di un fotogramma e poi
+  // scattare. Qui la scena viene fissata allo schermo (position: fixed) per tutta la durata dell'hero:
+  // non si sposta mai, qualunque cosa faccia lo scroll. Sui telefoni lo scroll è nativo e resta sticky.
+  let pin = "";
+  const fissa = () => {
+    const r = sezione.getBoundingClientRect();
+    const stato = r.top > 0 ? "prima" : r.bottom < window.innerHeight ? "dopo" : "dentro";
+    if (stato !== pin) {
+      pin = stato;
+      sezione.dataset.pin = stato;
+    }
+  };
+  if (lenis) {
+    sezione.classList.add("hero--fissata");
+    fissa();
+    lenis.on("scroll", () => {
+      fissa();
+      ScrollTrigger.update();
+    });
+    window.addEventListener("resize", fissa);
+  }
   const tick = (t) => lenis && lenis.raf(t * 1000);
   gsap.ticker.add(tick);
   gsap.ticker.lagSmoothing(0);
@@ -394,7 +439,8 @@ export function avvia(sezione, opzioni = {}) {
     start: "top top",
     end: "bottom bottom",
     animation: tl,
-    scrub: leggera ? 0.5 : 0.8,
+    // Lenis ammorbidisce già lo scroll: qui basta poco, altrimenti la scena insegue in ritardo
+    scrub: leggera ? 0.6 : 0.35,
   });
   const loop = () => {
     if (visibile && !document.hidden) disegna(performance.now());
@@ -428,6 +474,7 @@ export function avvia(sezione, opzioni = {}) {
       gsap.ticker.remove(tick);
       trigger.kill();
       if (lenis) lenis.destroy();
+      sezione.classList.remove("hero--fissata");
       io.disconnect();
       ro.disconnect();
       renderer.dispose();

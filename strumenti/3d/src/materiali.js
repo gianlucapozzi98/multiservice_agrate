@@ -11,6 +11,14 @@ import { Color, MeshStandardMaterial, Vector3 } from "three";
 
 export const MATTONE = new Color("#B4412A");
 
+// Sui telefoni gli shader fanno meno conti (niente crepe, mattoni sotto l'intonaco e rilievo):
+// la scena resta la stessa ma ogni fotogramma costa molto meno.
+let LEGGERO = false;
+export function impostaLeggero(v) {
+  LEGGERO = !!v;
+}
+const prefisso = () => (LEGGERO ? "#define MS_LEGGERO\n" : "");
+
 // Rumore 3D a valori (hash) e fbm a 3 ottave: macchie d'intonaco, polvere, dissolvenze
 export const GLSL_RUMORE = /* glsl */ `
 float msHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -22,6 +30,10 @@ float msNoise(vec3 x){
                  mix(msHash(i + vec3(0,1,1)), msHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 float msFbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * msNoise(p); p *= 2.03; a *= 0.5; } return s; }
+// Quanto un dettaglio di frequenza f (cicli al metro) è ancora distinguibile sullo schermo: 1 da vicino,
+// 0 quando diventa più piccolo di un pixel. Serve a spegnere i dettagli fini in lontananza, che altrimenti
+// "friggono" quando la camera si muove (non ci sono texture con mipmap a filtrarli).
+float msVicino(vec3 p, float f){ return clamp(1.25 - length(fwidth(p)) * f * 0.7, 0.0, 1.0); }
 // corsi di mattoni sul piano del muro (metri): x = 1 sul mattone, 0 nel giunto; y = tono del singolo mattone
 vec2 msMattoni(vec2 p){
   vec2 q = p / vec2(0.26, 0.075);
@@ -32,6 +44,9 @@ vec2 msMattoni(vec2 p){
 }
 // rilievo senza texture: piega la normale secondo la pendenza di un'altezza procedurale
 vec3 msRilievo(vec3 N, vec3 vp, float h, float forza){
+  #ifdef MS_LEGGERO
+    return N;
+  #endif
   vec3 dp1 = dFdx(vp), dp2 = dFdy(vp);
   float dh1 = dFdx(h) * forza, dh2 = dFdy(h) * forza;
   vec3 r1 = cross(dp2, N), r2 = cross(N, dp1);
@@ -90,7 +105,7 @@ export function materialeRinnovo(o = {}) {
         vMsPos = (modelMatrix * msW).xyz;
         vMsN = normalize(mat3(modelMatrix) * objectNormal);`
       );
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = prefisso() + sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
@@ -119,12 +134,16 @@ export function materialeRinnovo(o = {}) {
         float msColata = smoothstep(0.55, 0.9, msNoise(vec3(vMsPos.x * 6.0, vMsPos.y * 0.6, vMsPos.z * 6.0)));
         vec3 msOld = uVecchio * (1.0 - uMacchie * (0.32 * msMacchia + 0.14 * msColata)) * (0.92 + 0.16 * msN);
         // crepe sottili e, sulle facciate, intonaco scrostato che lascia vedere i mattoni
-        float msCrepa = (1.0 - smoothstep(0.0, 0.006, abs(msFbm(vMsPos * vec3(0.7, 0.35, 0.7) + 11.0) - 0.5))) * uMacchie * smoothstep(0.45, 0.7, msNoise(vMsPos * 0.9 + 4.0));
-        msOld *= 1.0 - 0.3 * msCrepa;
+        float msCrepa = 0.0;
+        #ifndef MS_LEGGERO
+          msCrepa = (1.0 - smoothstep(0.0, 0.006, abs(msFbm(vMsPos * vec3(0.7, 0.35, 0.7) + 11.0) - 0.5))) * uMacchie * smoothstep(0.45, 0.7, msNoise(vMsPos * 0.9 + 4.0)) * msVicino(vMsPos, 40.0);
+          msOld *= 1.0 - 0.3 * msCrepa;
+        #endif
         float msHold = msN * 0.7 + msMacchia * 0.25 - msCrepa * 0.8;
         if (uScrostato > 0.0) {
           float sc = smoothstep(0.6 - 0.08 * uScrostato, 0.64 - 0.08 * uScrostato, msFbm(vMsPos * 0.6 + 7.0) + 0.12 * msNoise(vMsPos * 5.0)) * step(0.01, uScrostato);
           vec2 mb = msMattoni(abs(vMsN.x) > 0.5 ? vMsPos.zy : vMsPos.xy);
+          mb = mix(vec2(0.82, 0.5), mb, msVicino(vMsPos, 13.0));
           vec3 mat = mix(vec3(0.4, 0.37, 0.33), mix(vec3(0.34, 0.16, 0.11), vec3(0.46, 0.24, 0.16), mb.y), mb.x);
           msOld = mix(msOld, mat * (0.85 + 0.3 * msN), sc);
           msHold = mix(msHold, mb.x * 0.9 - 1.2, sc);
@@ -138,10 +157,10 @@ export function materialeRinnovo(o = {}) {
           float fascia = step(fract((y + 0.12) / 3.0) * 3.0, 0.32) * step(2.0, y);
           msNew = mix(vec3(0.82, 0.82, 0.79), vec3(0.36, 0.385, 0.39), max(zoccolo, fascia));
         }
-        float msGrana = msNoise(vMsPos * 38.0);
+        float msGrana = mix(0.5, msNoise(vMsPos * 38.0), msVicino(vMsPos, 38.0));
         msNew *= 1.0 - uTrama + uTrama * 2.0 * msGrana;
         // una leggera ombra dove le superfici si incontrano (pavimento e soffitto)
-        msH = mix(msHold, msGrana * 0.12 + msNoise(vMsPos * 90.0) * 0.06, msT);
+        msH = mix(msHold, msGrana * 0.12, msT);
         diffuseColor.rgb = mix(msOld, msNew, msT);`
       )
       .replace(
@@ -163,7 +182,7 @@ export function materialeRinnovo(o = {}) {
       );
   };
   // ogni combinazione di opzioni compila un programma diverso
-  m.customProgramCacheKey = () => "rinnovo";
+  m.customProgramCacheKey = () => "rinnovo" + LEGGERO;
   return m;
 }
 
@@ -215,7 +234,7 @@ export function materialePosa(o = {}) {
         transformed.y += (1.0 - e) * uCaduta + rimbalzo;
         vMsQ = q; vMsTono = aTono;`
       );
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = prefisso() + sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
@@ -230,14 +249,14 @@ export function materialePosa(o = {}) {
         diffuseColor.rgb *= 1.0 + (vMsTono - 0.5) * uVaria * 2.0;
         if (uVena > 0.5) {
           // venatura lungo il listello, diversa per ogni pezzo
-          float v = msNoise(vec3(vMsW.x * 1.4 + vMsTono * 37.0, vMsW.y * 3.0, vMsW.z * 55.0 + vMsTono * 19.0));
+          float v = mix(0.5, msNoise(vec3(vMsW.x * 1.4 + vMsTono * 37.0, vMsW.y * 3.0, vMsW.z * 55.0 + vMsTono * 19.0)), msVicino(vMsW, 50.0));
           float nodi = msNoise(vec3(vMsW.x * 6.0, vMsTono * 9.0, vMsW.z * 9.0));
           diffuseColor.rgb *= 0.8 + 0.34 * v - 0.12 * smoothstep(0.7, 0.9, nodi);
           msH = v * 0.5;
         } else {
           float u = msFbm(vMsW * 3.5 + vMsTono * 5.0);
           diffuseColor.rgb *= 0.88 + 0.24 * u;
-          msH = u * 0.6 + msNoise(vMsW * 60.0) * 0.2;
+          msH = u * 0.6;
         }`
       )
       .replace(
@@ -251,7 +270,7 @@ export function materialePosa(o = {}) {
         totalEmissiveRadiance += uBordo * smoothstep(0.0, 0.4, vMsQ) * (1.0 - smoothstep(0.55, 1.0, vMsQ)) * (1.0 - uTogli) * 0.9;`
       );
   };
-  m.customProgramCacheKey = () => "posa";
+  m.customProgramCacheKey = () => "posa" + LEGGERO;
   return m;
 }
 
@@ -267,7 +286,7 @@ export function materialeTraccia(colore) {
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying float vMsL;")
       .replace("#include <uv_vertex>", "#include <uv_vertex>\nvMsL = uv.x;");
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = prefisso() + sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vMsL; uniform float uTraccia; uniform float uLuce;")
       .replace(
         "#include <emissivemap_fragment>",
@@ -287,23 +306,23 @@ export function materialeTraccia(colore) {
  * calcolati dalla posizione nel mondo: nessuna texture da scaricare.
  */
 const TIPI = {
-  taglioMuro: `vec2 mb = msMattoni(vMsPos.xy + vec2(0.07, 0.02));
+  taglioMuro: `vec2 mb = mix(vec2(0.82, 0.5), msMattoni(vMsPos.xy + vec2(0.07, 0.02)), msVicino(vMsPos, 13.0));
     c = mix(vec3(0.42, 0.4, 0.36), mix(vec3(0.38, 0.17, 0.11), vec3(0.5, 0.25, 0.16), mb.y), mb.x) * (0.8 + 0.36 * n);
     h = mb.x; r = 0.92;`,
-  taglioSolaio: `float gh = step(0.74, msNoise(vMsPos * 42.0));
+  taglioSolaio: `float gh = smoothstep(0.7, 0.78, msNoise(vMsPos * 42.0)) * msVicino(vMsPos, 42.0);
     c = vec3(0.3, 0.3, 0.285) * (0.75 + 0.45 * msFbm(vMsPos * 5.0)) + gh * 0.06;
     h = n + gh; r = 0.95;`,
   asfalto: `float toppe = msFbm(vMsPos * vec3(0.35, 1.0, 0.35));
-    c = vec3(0.105, 0.108, 0.112) * (0.7 + 0.6 * toppe) + step(0.8, msNoise(vMsPos * 55.0)) * 0.035;
-    h = msNoise(vMsPos * 48.0); r = 0.62 + 0.3 * toppe;`,
+    c = vec3(0.105, 0.108, 0.112) * (0.7 + 0.6 * toppe) + smoothstep(0.76, 0.84, msNoise(vMsPos * 55.0)) * 0.035 * msVicino(vMsPos, 55.0);
+    h = msNoise(vMsPos * 48.0) * msVicino(vMsPos, 48.0); r = 0.62 + 0.3 * toppe;`,
   marciapiede: `vec2 g = fract(vMsPos.xz / 0.4); vec2 id = floor(vMsPos.xz / 0.4);
     float giunto = smoothstep(0.0, 0.04, g.x) * smoothstep(1.0, 0.96, g.x) * smoothstep(0.0, 0.04, g.y) * smoothstep(1.0, 0.96, g.y);
     float tono = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
-    c = vec3(0.34, 0.33, 0.31) * (0.85 + 0.2 * tono) * (0.55 + 0.45 * giunto) * (0.85 + 0.3 * msFbm(vMsPos * 2.0));
+    c = vec3(0.34, 0.33, 0.31) * (0.85 + 0.2 * tono) * (0.55 + 0.45 * mix(0.9, giunto, msVicino(vMsPos, 5.0))) * (0.85 + 0.3 * msFbm(vMsPos * 2.0));
     h = giunto + n * 0.4; r = 0.9;`,
   prato: `float f1 = msFbm(vMsPos * 0.7);
-    c = mix(vec3(0.05, 0.09, 0.03), vec3(0.13, 0.18, 0.06), f1) * (0.7 + 0.6 * msNoise(vMsPos * 28.0));
-    h = msNoise(vMsPos * 30.0) * 2.0; r = 1.0;`,
+    c = mix(vec3(0.05, 0.09, 0.03), vec3(0.13, 0.18, 0.06), f1) * (0.7 + 0.6 * mix(0.5, msNoise(vMsPos * 28.0), msVicino(vMsPos, 28.0)));
+    h = msNoise(vMsPos * 30.0) * 2.0 * msVicino(vMsPos, 30.0); r = 1.0;`,
   terra: `float f1 = msFbm(vMsPos * 0.06);
     c = mix(vec3(0.09, 0.11, 0.06), vec3(0.17, 0.16, 0.11), f1) * (0.8 + 0.4 * msNoise(vMsPos * 3.0));
     h = n; r = 1.0;`,
@@ -348,7 +367,7 @@ export function materialeProc(tipo, o = {}) {
         vMsPos = (modelMatrix * msW).xyz;
         vMsN = normalize(mat3(modelMatrix) * objectNormal);`
       );
-    sh.fragmentShader = sh.fragmentShader
+    sh.fragmentShader = prefisso() + sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
@@ -370,6 +389,6 @@ export function materialeProc(tipo, o = {}) {
         normal = msRilievo(normal, -vViewPosition, msH, uForza);`
       );
   };
-  m.customProgramCacheKey = () => "proc-" + tipo;
+  m.customProgramCacheKey = () => "proc-" + tipo + LEGGERO;
   return m;
 }

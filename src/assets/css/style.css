@@ -276,6 +276,11 @@ main { padding-top: var(--testata); }
 .hero { position: relative; height: 100svh; min-height: 560px; }
 .hero--3d { height: 400svh; }
 .hero__fisso { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+/* Su desktop (scroll morbido guidato da JavaScript) la scena è fissata allo schermo per tutta la durata
+   dell'hero: hero.js imposta data-pin = prima | dentro | dopo. Sui telefoni resta sticky. */
+.hero--fissata .hero__fisso { position: absolute; top: 0; left: 0; right: 0; }
+.hero--fissata[data-pin="dentro"] .hero__fisso { position: fixed; }
+.hero--fissata[data-pin="dopo"] .hero__fisso { top: auto; bottom: 0; }
 .hero__scena { position: absolute; inset: 0; background: linear-gradient(180deg, #c9d6de 0%, #e6ebeb 55%, #b9b6ad 100%); }
 .hero__poster img, .hero__fotogramma, .hero__fotogramma img, .hero__canvas, .hero__sagoma {
   position: absolute; inset: 0; width: 100%; height: 100%;
