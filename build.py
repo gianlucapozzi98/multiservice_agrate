@@ -626,7 +626,7 @@ def certificazioni_card():
             f'{img(c["immagine"], "Scansione del certificato " + c["titolo"], "(max-width: 700px) 40vw, 180px", prefer=480)}</a>'
             f'<div><h3>{esc(c["titolo"])}</h3><p>{esc(c["sottotitolo"])}</p>'
             f'<dl class="dati"><div><dt>Certificato</dt><dd>n. {esc(c["numero"])}</dd></div><div><dt>Ente</dt><dd>{esc(c["ente"])}</dd></div>'
-            f'<div><dt>Valido fino al</dt><dd>{esc(c["scadenza"])}</dd></div></dl></div></article>'
+            f'<div><dt>Valido fino al</dt><dd>{esc(c["scadenza"].split(" (")[0])}</dd></div></dl></div></article>'
         )
     out.append("</div>")
     return "".join(out)

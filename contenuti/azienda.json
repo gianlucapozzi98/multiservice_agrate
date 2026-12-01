@@ -31,7 +31,7 @@
     "provincia": "MI"
   },
   "partita_iva": "11173380962",
-  "rea": "",
+  "rea": "MI-2584571",
   "capitale_sociale": "",
 
   "orari": [
@@ -90,6 +90,17 @@
       "emissione": "02/02/2024",
       "scadenza": "01/02/2029",
       "immagine": "certificazioni/f-gas.jpg"
+    },
+    {
+      "id": "soa",
+      "titolo": "Attestazione SOA",
+      "sottotitolo": "Qualificazione all'esecuzione di lavori pubblici",
+      "ente": "SOA23 S.p.A.",
+      "numero": "584/74/24",
+      "campo": "Categoria OG 1 (edifici civili e industriali), classifica III",
+      "emissione": "03/04/2026",
+      "scadenza": "02/04/2031 (verifica triennale entro il 02/04/2029)",
+      "immagine": "certificazioni/soa.jpg"
     }
   ]
 }

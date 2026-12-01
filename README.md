@@ -174,15 +174,15 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
 
 I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggiati** nel footer finché non si compilano.
 
-- [ ] **Ragione sociale esatta**: il sito usa «Multiservice S.r.l.» (certificato ISO 2025); il vecchio sito e il certificato F-Gas riportano «S.r.l.s.». → `ragione_sociale` in `contenuti/azienda.json`.
-- [ ] **Numero REA, capitale sociale, PEC** (obbligatori per le società di capitali, art. 2250 c.c.) → `rea`, `capitale_sociale`, `pec` in `contenuti/azienda.json`.
+- [ ] **Ragione sociale esatta**: il sito usa «Multiservice S.r.l.» (certificato ISO 2025 e attestazione SOA 2026); il vecchio sito e il certificato F-Gas riportano «S.r.l.s.». → `ragione_sociale` in `contenuti/azienda.json`.
+- [ ] **Capitale sociale e PEC** (obbligatori per le società di capitali, art. 2250 c.c.) → `capitale_sociale`, `pec` in `contenuti/azienda.json`. Il numero REA (MI-2584571) è stato ricavato dall'attestazione SOA: confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
 - [ ] **Email su dominio** (es. info@multiservice-srls.it) al posto dell'indirizzo hotmail → `email`.
 - [ ] **Altri cantieri con foto prima / durante / dopo** e liberatorie dei committenti: è la cosa che fa più differenza. Si caricano dal pannello (campi «prima», «durante», «a lavori finiti», «confronto»).
 - [ ] **Consenso degli operai** nelle foto: rivestimenti 08, 09, 10 (`foto/servizi/rivestimenti/`) e cantiere di Agrate (`foto/lavori/agrate-brianza-via-matteotti/`). Le foto sono ancora pubblicate: servono il consenso scritto o foto sostitutive.
 - [ ] **Conferma dei testi dei cantieri** (in particolare cappotto termico ad Agrate e anni dei lavori) e delle **zone servite**.
 - [ ] **Accreditamento degli enti di certificazione**: verificare che TNV Europe (ISO 9001) e Certifica.srl (F-Gas) siano accreditati (es. Accredia o ente equivalente nell'ambito IAF/EA). Finché non è verificato il sito riporta i certificati come fatti (ente, numero, scadenza) senza farne un argomento di vendita.
-- [ ] **Scadenze dei certificati**: ISO 9001:2015 n. 250718-00093-078 **valido fino al 17/07/2028**; F-Gas n. CI00439 **valido fino al 01/02/2029**. Al rinnovo aggiornare `certificazioni` in `contenuti/azienda.json` e le scansioni in `foto/certificazioni/`.
+- [ ] **Scadenze dei certificati**: ISO 9001:2015 n. 250718-00093-078 **valido fino al 17/07/2028**; F-Gas n. CI00439 **valido fino al 01/02/2029**; attestazione SOA n. 584/74/24 (OG 1, classifica III) **verifica triennale entro il 02/04/2029, scadenza 02/04/2031** (la SOA richiede anche che la ISO 9001 resti valida). Nella scansione pubblicata della SOA i codici fiscali delle persone sono coperti. Al rinnovo aggiornare `certificazioni` in `contenuti/azienda.json` e le scansioni in `foto/certificazioni/`.
 - [ ] **Vie dei cantieri**: nei testi pubblici compare solo il comune (`MOSTRA_VIA = False` in `build.py`). Se il cliente vuole mostrare la via dei condomini, mettere `True`. Restano le vie negli indirizzi delle pagine (`/lavori/monza-via-viotti/`, non modificabili per i redirect) e in alcune descrizioni delle foto (`descrizioni` nei file dei lavori).
 - [ ] **Serramenti**: le foto sono di prodotti a catalogo / showroom (dichiarato nella pagina). Meglio installazioni reali.
 - [ ] **«Sopralluogo gratuito»**: il sito dice «senza impegno». Se è anche gratuito, scriverlo aumenta le richieste.
