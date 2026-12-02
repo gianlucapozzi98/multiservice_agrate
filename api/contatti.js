@@ -4,7 +4,7 @@
  *
  * Variabili d'ambiente da impostare su Vercel (Settings → Environment Variables):
  *   RESEND_API_KEY        chiave API di Resend (https://resend.com), dominio mittente verificato
- *   CONTATTI_DESTINATARIO indirizzo che riceve le richieste (es. multi-servicesrls@hotmail.com)
+ *   CONTATTI_DESTINATARIO indirizzo che riceve le richieste (es. info@multi-servicesrl.com)
  *   CONTATTI_MITTENTE     mittente verificato, es. "Sito Multiservice <sito@multiservice-srls.it>"
  *   SITI_AMMESSI          (facoltativo) domini da cui accettare invii, separati da virgola
  *

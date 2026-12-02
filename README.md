@@ -165,7 +165,7 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
 2. Vercel pubblica `public/` così com'è. Se modifichi contenuti, foto, `src/` o `build.py`, la GitHub Action rigenera e salva `public/` da sola dopo il push (puoi comunque eseguire `python3 build.py` in locale per vedere il risultato). `ignoreCommand` in `vercel.json` evita pubblicazioni inutili per i commit che non cambiano `public/`, `vercel.json` o `api/`.
 3. In Vercel → Settings → Environment Variables imposta, per il modulo:
    - `RESEND_API_KEY` (account gratuito su resend.com, con il dominio multiservice-srls.it verificato)
-   - `CONTATTI_DESTINATARIO` (es. `multi-servicesrls@hotmail.com`)
+   - `CONTATTI_DESTINATARIO` (es. `info@multi-servicesrl.com`)
    - `CONTATTI_MITTENTE` (es. `Sito Multiservice <sito@multiservice-srls.it>`)
 
    Finché non sono impostate, il modulo propone l'invio della richiesta via WhatsApp o email.
@@ -180,7 +180,7 @@ I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggia
 - [ ] **PEC** (obbligatoria nel footer per le società di capitali, art. 2250 c.c.) → `pec` in `contenuti/azienda.json`. Non inserita: la fonte pubblica trovata la mostra in parte mascherata, serve l'indirizzo esatto.
 - [ ] **Numero civico della sede operativa**: il sito usa «Via Cesare Battisti 8/10» (come nel certificato ISO); il vecchio sito riportava «n° 8». Confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
-- [ ] **Email su dominio** (es. info@multiservice-srls.it) al posto dell'indirizzo hotmail → `email`.
+- [x] **Email**: il sito usa `info@multi-servicesrl.com` (comunicata dal cliente). Ricordarsi di aggiornare anche `CONTATTI_DESTINATARIO` nelle variabili d'ambiente di Vercel, altrimenti le richieste del modulo continuano ad arrivare al vecchio indirizzo.
 - [ ] **Altri cantieri con foto prima / durante / dopo** e liberatorie dei committenti: è la cosa che fa più differenza. Si caricano dal pannello (campi «prima», «durante», «a lavori finiti», «confronto»).
 - [ ] **Consenso degli operai** nelle foto: rivestimenti 08, 09, 10 (`foto/servizi/rivestimenti/`) e cantiere di Agrate (`foto/lavori/agrate-brianza-via-matteotti/`). Le foto sono ancora pubblicate: servono il consenso scritto o foto sostitutive.
 - [ ] **Conferma dei testi dei cantieri** (in particolare cappotto termico ad Agrate e anni dei lavori) e delle **zone servite**.
