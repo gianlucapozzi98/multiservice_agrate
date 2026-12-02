@@ -130,7 +130,7 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
 
 - Ordine nel sito: anno di fine lavori (dal più recente), poi data di inserimento. I primi 4 compaiono in home.
 - Le foto si caricano nei campi «a lavori finiti», «durante», «prima» e «altre»: in galleria compaiono in quest'ordine, con l'etichetta della fase. Anche le foto del «confronto prima e dopo» entrano in galleria: un lavoro con foto solo lì viene pubblicato lo stesso. La descrizione per i lettori di schermo e Google è generata da titolo, comune e fase (le descrizioni scritte a mano dei cantieri iniziali sono nel campo nascosto `descrizioni`).
-- **Limite**: Pages CMS non accetta file sopra ~3 MB (limite di Vercel sulle richieste, 4,5 MB, con l'invio in base64). Le foto più pesanti vanno ridotte prima: vedi la guida per l'impresa.
+- **Limite**: Pages CMS non accetta file sopra ~3 MB (limite di Vercel sulle richieste, 4,5 MB, con l'invio in base64). Le foto più pesanti vanno ridotte prima: vedi la guida per l'impresa, `docs/GUIDA-PANNELLO.md`.
 - «Bozza» nasconde il lavoro dal sito (pagina, elenchi, home e sitemap) finché non viene disattivata. Il lavoro di prova «PROVA 1 – AGRATE» (`contenuti/lavori/prova-1-agrate.json`) è in bozza: si può eliminare dal pannello.
 - Un dato sbagliato non blocca il sito: `build.py` salta la foto o il lavoro con un avviso, visibile nel log della Action.
 
