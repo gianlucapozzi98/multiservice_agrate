@@ -108,7 +108,8 @@ void main(){
   c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.1);
   vec2 q = vUv - 0.5;
   c *= 1.0 - dot(q * vec2(1.0, 1.25), q * vec2(1.0, 1.25)) * 0.7;
-  c += (rnd(vUv * uRes + fract(uTempo) * 61.0) - 0.5) * uGrana;
+  // grana fissa: fa da dithering contro le bande di colore senza sfarfallare quando la scena è ferma
+  c += (rnd(vUv * uRes) - 0.5) * uGrana;
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -143,7 +144,7 @@ export class Post {
         uSfocatura: { value: 0 },
         uBloom: { value: 0.6 },
         uTempo: { value: 0 },
-        uGrana: { value: 0.025 },
+        uGrana: { value: 0.016 },
         uEsposizione: { value: 0.92 },
         uAo: { value: 0.55 },
         uAberra: { value: 0.012 },

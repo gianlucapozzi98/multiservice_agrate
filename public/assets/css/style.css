@@ -276,6 +276,11 @@ main { padding-top: var(--testata); }
 .hero { position: relative; height: 100svh; min-height: 560px; }
 .hero--3d { height: 400svh; }
 .hero__fisso { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
+/* Su desktop (scroll morbido guidato da JavaScript) la scena è fissata allo schermo per tutta la durata
+   dell'hero: hero.js imposta data-pin = prima | dentro | dopo. Sui telefoni resta sticky. */
+.hero--fissata .hero__fisso { position: absolute; top: 0; left: 0; right: 0; }
+.hero--fissata[data-pin="dentro"] .hero__fisso { position: fixed; }
+.hero--fissata[data-pin="dopo"] .hero__fisso { top: auto; bottom: 0; }
 .hero__scena { position: absolute; inset: 0; background: linear-gradient(180deg, #c9d6de 0%, #e6ebeb 55%, #b9b6ad 100%); }
 .hero__poster img, .hero__fotogramma, .hero__fotogramma img, .hero__canvas, .hero__sagoma {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -565,18 +570,17 @@ main { padding-top: var(--testata); }
 /* ==========================================================================
    Certificazioni
    ========================================================================== */
-.certificati { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); }
-.certificato { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; padding: clamp(20px, 2.4vw, 32px); background: var(--bianco); box-shadow: inset 0 0 0 1px var(--filetto); }
+.certificati { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: clamp(20px, 2.4vw, 32px); }
+.certificato { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 20px; padding: clamp(20px, 2.4vw, 32px); background: var(--bianco); box-shadow: inset 0 0 0 1px var(--filetto); }
 .certificato__scan { display: block; background: var(--intonaco); align-self: start; overflow: hidden; }
 .certificato__scan img { transition: transform var(--t3) var(--curva); }
 .certificato__scan:hover img { transform: scale(1.04); }
 .certificato h3 { margin-bottom: 4px; }
 .certificato p { color: var(--cemento-testo); }
 .servizio__punti .certificati { grid-template-columns: 1fr; }
-@media (max-width: 860px) { .certificati { grid-template-columns: 1fr; } }
 @media (max-width: 460px) { .certificato { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; } }
 .dati { display: grid; gap: 8px; margin-top: 16px; }
-.dati > div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 12px; padding-top: 8px; border-top: 1px solid var(--filetto); }
+.dati > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 12px; padding-top: 8px; border-top: 1px solid var(--filetto); }
 .dati dt { font-stretch: var(--stretto); font-weight: 560; color: var(--cemento-testo); }
 .dati dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cert-doc { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 40px 80px; align-items: center; padding-block: clamp(32px, 5vw, 72px); border-top: 1px solid var(--filetto); }
@@ -869,12 +873,16 @@ a.recapito:hover strong { transform: translateX(6px); }
   .hero__sagoma { display: none; }
   .hero__fotogramma.is-attivo img { animation: none; }
 }
-@media (max-width: 600px) {
-  .certificato .dati > div { grid-template-columns: 1fr; gap: 0; }
-}
+.certificato .dati > div { grid-template-columns: 1fr; gap: 0; }
+.certificato h3 { text-wrap: balance; }
 
 @media (pointer: coarse), (max-width: 760px) {
   .hero__intro, .hero__fase { transform: none !important; transition: opacity var(--t3) var(--curva), visibility 0s var(--t3) !important; }
   .hero[data-stato="intro"] .hero__intro, .hero[data-stato="fine"] .hero__intro, .hero[data-stato="fasi"] .hero__fase { transition: opacity var(--t3) var(--curva) !important; }
   .hero__etichetta { transition: opacity var(--t2) var(--curva); }
+}
+
+/* servizi ancora senza foto: la riga usa tutta la larghezza anche su telefono */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .mestiere--senza-foto a { grid-template-columns: minmax(0, 1fr); }
 }

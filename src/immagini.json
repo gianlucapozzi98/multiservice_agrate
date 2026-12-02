@@ -1,5 +1,5 @@
 {
- "_icone": "icone-v2:d759c26ce68e:31c9e500b4ff",
+ "_icone": "icone-v2:d759c26ce68e:a2a79262d07b",
  "azienda/furgone.webp": {
   "h": 1024,
   "hash": "84eaa944e82a",
@@ -27,6 +27,16 @@
    480,
    960,
    1058
+  ]
+ },
+ "certificazioni/soa.jpg": {
+  "h": 1650,
+  "hash": "4d7703a474f8",
+  "w": 1275,
+  "widths": [
+   480,
+   960,
+   1275
   ]
  },
  "lavori/agrate-brianza-via-matteotti/cantiere-01.jpg": {

@@ -115,6 +115,9 @@ content:
             - { name: rivestimenti, label: Rivestimenti }
             - { name: serramenti, label: Serramenti }
             - { name: rifacimento-tetti, label: Rifacimento tetti }
+            - { name: immobili-industriali, label: Immobili industriali }
+            - { name: impianti-fotovoltaici, label: Impianti fotovoltaici }
+            - { name: progettazione-e-pratiche-edilizie, label: Progettazione e pratiche edilizie }
       - name: foto_dopo
         label: Foto a lavori finiti
         type: image

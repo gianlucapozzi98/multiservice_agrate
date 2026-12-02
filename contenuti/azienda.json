@@ -31,15 +31,15 @@
     "provincia": "MI"
   },
   "partita_iva": "11173380962",
-  "rea": "",
-  "capitale_sociale": "",
+  "rea": "MI-2584571",
+  "capitale_sociale": "€ 10.000,00",
 
   "orari": [
-    { "giorni": "Lunedì – Venerdì", "ore": "8:30 – 12:30 · 15:00 – 19:00" },
+    { "giorni": "Lunedì – Venerdì", "ore": "9:00 – 12:30 · 15:00 – 19:00" },
     { "giorni": "Sabato e domenica", "ore": "Chiuso" }
   ],
   "orari_schema": [
-    { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "08:30", "chiude": "12:30" },
+    { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "09:00", "chiude": "12:30" },
     { "giorni": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "apre": "15:00", "chiude": "19:00" }
   ],
 
@@ -90,6 +90,17 @@
       "emissione": "02/02/2024",
       "scadenza": "01/02/2029",
       "immagine": "certificazioni/f-gas.jpg"
+    },
+    {
+      "id": "soa",
+      "titolo": "Attestazione SOA",
+      "sottotitolo": "Qualificazione all'esecuzione di lavori pubblici",
+      "ente": "SOA23 S.p.A.",
+      "numero": "584/74/24",
+      "campo": "Categoria OG 1 (edifici civili e industriali), classifica III",
+      "emissione": "03/04/2026",
+      "scadenza": "02/04/2031 (verifica triennale entro il 02/04/2029)",
+      "immagine": "certificazioni/soa.jpg"
     }
   ]
 }

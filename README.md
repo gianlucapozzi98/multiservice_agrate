@@ -6,7 +6,8 @@ Sito statico (HTML, CSS e JavaScript, nessun framework) generato da uno script P
 build.py                genera il sito in public/ (python3 build.py)
 contenuti/
   azienda.json          dati aziendali: telefoni, email, sedi, P.IVA, orari, zone, recensioni, certificazioni
-  servizi.json          i 7 servizi: testi, elenco lavorazioni, galleria foto, domande frequenti
+  servizi.json          i servizi (10): testi, elenco lavorazioni, galleria foto, domande frequenti; i primi 7 sono
+                        quelli dell'animazione in home (ORDINE_SCENA in build.py), gli altri si aggiungono in coda
   categorie-lavori.json tipologie dei lavori (filtri della pagina Lavori)
   lavori/<nome>.json    un file per cantiere: testi e foto prima / durante / dopo / confronto;
                         il nome del file è l'indirizzo della pagina (/lavori/<nome>/)
@@ -174,16 +175,19 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
 
 I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggiati** nel footer finché non si compilano.
 
-- [ ] **Ragione sociale esatta**: il sito usa «Multiservice S.r.l.» (certificato ISO 2025); il vecchio sito e il certificato F-Gas riportano «S.r.l.s.». → `ragione_sociale` in `contenuti/azienda.json`.
-- [ ] **Numero REA, capitale sociale, PEC** (obbligatori per le società di capitali, art. 2250 c.c.) → `rea`, `capitale_sociale`, `pec` in `contenuti/azienda.json`.
+- [x] **Ragione sociale**: «Multiservice S.r.l.», confermata dal certificato ISO 2025, dall'attestazione SOA 2026 e dal piede del vecchio sito («MULTISERVICE SRL»). Solo il certificato F-Gas del 2024 riporta ancora «S.r.l.s.».
+- [ ] **Capitale sociale**: nel footer c'è «€ 10.000,00», preso da un sito che ripubblica i dati camerali (ufficiocamerale.it), non da una visura: **da confermare**, indicando anche se è interamente versato. Il numero REA (MI-2584571) viene dall'attestazione SOA.
+- [ ] **PEC** (obbligatoria nel footer per le società di capitali, art. 2250 c.c.) → `pec` in `contenuti/azienda.json`. Non inserita: la fonte pubblica trovata la mostra in parte mascherata, serve l'indirizzo esatto.
+- [ ] **Numero civico della sede operativa**: il sito usa «Via Cesare Battisti 8/10» (come nel certificato ISO); il vecchio sito riportava «n° 8». Confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
 - [ ] **Email su dominio** (es. info@multiservice-srls.it) al posto dell'indirizzo hotmail → `email`.
 - [ ] **Altri cantieri con foto prima / durante / dopo** e liberatorie dei committenti: è la cosa che fa più differenza. Si caricano dal pannello (campi «prima», «durante», «a lavori finiti», «confronto»).
 - [ ] **Consenso degli operai** nelle foto: rivestimenti 08, 09, 10 (`foto/servizi/rivestimenti/`) e cantiere di Agrate (`foto/lavori/agrate-brianza-via-matteotti/`). Le foto sono ancora pubblicate: servono il consenso scritto o foto sostitutive.
 - [ ] **Conferma dei testi dei cantieri** (in particolare cappotto termico ad Agrate e anni dei lavori) e delle **zone servite**.
 - [ ] **Accreditamento degli enti di certificazione**: verificare che TNV Europe (ISO 9001) e Certifica.srl (F-Gas) siano accreditati (es. Accredia o ente equivalente nell'ambito IAF/EA). Finché non è verificato il sito riporta i certificati come fatti (ente, numero, scadenza) senza farne un argomento di vendita.
-- [ ] **Scadenze dei certificati**: ISO 9001:2015 n. 250718-00093-078 **valido fino al 17/07/2028**; F-Gas n. CI00439 **valido fino al 01/02/2029**. Al rinnovo aggiornare `certificazioni` in `contenuti/azienda.json` e le scansioni in `foto/certificazioni/`.
+- [ ] **Scadenze dei certificati**: ISO 9001:2015 n. 250718-00093-078 **valido fino al 17/07/2028**; F-Gas n. CI00439 **valido fino al 01/02/2029**; attestazione SOA n. 584/74/24 (OG 1, classifica III) **verifica triennale entro il 02/04/2029, scadenza 02/04/2031** (la SOA richiede anche che la ISO 9001 resti valida). Nella scansione pubblicata della SOA i codici fiscali delle persone sono coperti. Al rinnovo aggiornare `certificazioni` in `contenuti/azienda.json` e le scansioni in `foto/certificazioni/`.
 - [ ] **Vie dei cantieri**: nei testi pubblici compare solo il comune (`MOSTRA_VIA = False` in `build.py`). Se il cliente vuole mostrare la via dei condomini, mettere `True`. Restano le vie negli indirizzi delle pagine (`/lavori/monza-via-viotti/`, non modificabili per i redirect) e in alcune descrizioni delle foto (`descrizioni` nei file dei lavori).
+- [ ] **Nuovi settori** (aggiunti dall'elenco fornito dal cliente): «Ristrutturazione di immobili industriali», «Impianti fotovoltaici», «Progettazione e pratiche edilizie». I testi sono stati scritti solo a partire dal nome del settore e da quanto il sito diceva già: **da far confermare**. Fotovoltaico e progettazione non hanno foto (pagina senza galleria): aggiungere `copertina` e `galleria` in `contenuti/servizi.json` appena ci sono foto di lavori reali. Gli immobili industriali usano le foto delle coperture di capannoni già presenti. Mancano anche le domande frequenti (`faq`) dei tre settori.
 - [ ] **Serramenti**: le foto sono di prodotti a catalogo / showroom (dichiarato nella pagina). Meglio installazioni reali.
 - [ ] **«Sopralluogo gratuito»**: il sito dice «senza impegno». Se è anche gratuito, scriverlo aumenta le richieste.
 - [ ] **Google Business**: link aggiornato (`google_recensioni`) e invito ai clienti a lasciare una recensione (oggi 3; nel sito ne compaiono 2, riportate testualmente, con il link a Google per leggerle tutte).
