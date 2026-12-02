@@ -175,8 +175,10 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
 
 I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggiati** nel footer finché non si compilano.
 
-- [ ] **Ragione sociale esatta**: il sito usa «Multiservice S.r.l.» (certificato ISO 2025 e attestazione SOA 2026); il vecchio sito e il certificato F-Gas riportano «S.r.l.s.». → `ragione_sociale` in `contenuti/azienda.json`.
-- [ ] **Capitale sociale e PEC** (obbligatori per le società di capitali, art. 2250 c.c.) → `capitale_sociale`, `pec` in `contenuti/azienda.json`. Il numero REA (MI-2584571) è stato ricavato dall'attestazione SOA: confermare.
+- [x] **Ragione sociale**: «Multiservice S.r.l.», confermata dal certificato ISO 2025, dall'attestazione SOA 2026 e dal piede del vecchio sito («MULTISERVICE SRL»). Solo il certificato F-Gas del 2024 riporta ancora «S.r.l.s.».
+- [ ] **Capitale sociale**: nel footer c'è «€ 10.000,00», preso da un sito che ripubblica i dati camerali (ufficiocamerale.it), non da una visura: **da confermare**, indicando anche se è interamente versato. Il numero REA (MI-2584571) viene dall'attestazione SOA.
+- [ ] **PEC** (obbligatoria nel footer per le società di capitali, art. 2250 c.c.) → `pec` in `contenuti/azienda.json`. Non inserita: la fonte pubblica trovata la mostra in parte mascherata, serve l'indirizzo esatto.
+- [ ] **Numero civico della sede operativa**: il sito usa «Via Cesare Battisti 8/10» (come nel certificato ISO); il vecchio sito riportava «n° 8». Confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
 - [ ] **Email su dominio** (es. info@multiservice-srls.it) al posto dell'indirizzo hotmail → `email`.
 - [ ] **Altri cantieri con foto prima / durante / dopo** e liberatorie dei committenti: è la cosa che fa più differenza. Si caricano dal pannello (campi «prima», «durante», «a lavori finiti», «confronto»).
