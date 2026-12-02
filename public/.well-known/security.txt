@@ -1,4 +1,4 @@
-Contact: mailto:multi-servicesrls@hotmail.com
+Contact: mailto:info@multi-servicesrl.com
 Expires: 2027-12-02T00:00:00Z
 Preferred-Languages: it, en
 Canonical: https://www.multiservice-srls.it/.well-known/security.txt
