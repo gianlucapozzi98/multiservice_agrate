@@ -132,10 +132,11 @@ export function avvia(sezione, opzioni = {}) {
 
   // ---------------- qualità adattiva ----------------
   // 3: tutto · 2: senza profondità di campo · 1: senza bagliore · 0: senza polvere, DPR 1
-  let qualita = fotogramma !== undefined ? 3 : leggera ? 1 : 3;
-  // Tetto di risoluzione: 1,5 su desktop, 1,25 sui telefoni. Se non basta a tenere il ritmo, dopo gli
-  // effetti si abbassa a gradini anche la risoluzione di disegno: meglio un filo meno nitido che a scatti.
-  const DPR_MAX = leggera ? 1.25 : 1.5;
+  const QUALITA_INIZIALE = fotogramma !== undefined ? 3 : leggera ? 1 : 3;
+  let qualita = QUALITA_INIZIALE;
+  // Tetto di risoluzione: 1,5 su desktop, 1,25 sui telefoni; sale a 2 sugli schermi Retina se la scheda
+  // grafica ha margine. Se invece il ritmo non tiene, dopo gli effetti si abbassa a gradini la risoluzione.
+  let dprMax = leggera ? 1.25 : 1.5;
   const SCALE = [1, 0.85, 0.72, 0.6];
   let scala = 0;
   function applicaQualita() {
@@ -143,15 +144,24 @@ export function avvia(sezione, opzioni = {}) {
     post.ao = qualita >= 2 && !leggera;
     post.bloom = qualita >= 2 || (leggera && qualita >= 1);
     S.polvereAttiva = qualita >= 1;
-    const dpr = fotogramma !== undefined ? 1 : Math.min(window.devicePixelRatio || 1, DPR_MAX) * SCALE[scala];
+    const dpr = fotogramma !== undefined ? 1 : Math.min(window.devicePixelRatio || 1, dprMax) * SCALE[scala];
     if (Math.abs(renderer.getPixelRatio() - dpr) > 0.001) {
       renderer.setPixelRatio(dpr);
       dimensiona();
     }
+    salta = Math.max(salta, 14); // i primi fotogrammi dopo un cambio non fanno testo
   }
+  // Misura del ritmo. Attenzione: l'intervallo tra i fotogrammi non dice da solo se il dispositivo è lento.
+  // Safari in "Risparmio energetico" (iPhone e Mac) disegna a 30 al secondo qualunque cosa si faccia:
+  // abbassare la qualità lì non serve a niente e rende solo l'immagine sgranata. Per questo ogni
+  // riduzione è una prova: se dopo averle tentate il ritmo non migliora, si torna alla qualità piena e
+  // non si tocca più nulla.
   const tempi = [];
+  let salta = 90, lente = 0, veloci = 0, bloccata = false;
+  let riferimento = 0, riduzioni = 0, promossa = false;
   function misura(dt) {
-    if (fotogramma !== undefined || (qualita === 0 && scala === SCALE.length - 1)) return;
+    if (fotogramma !== undefined || bloccata) return;
+    if (salta > 0) { salta--; return; }
     tempi.push(Math.min(dt, 100));
     if (tempi.length < 36) return;
     // si guarda la mediana: un singolo fotogramma lento (compilazione degli shader, altro lavoro) non conta
@@ -159,9 +169,42 @@ export function avvia(sezione, opzioni = {}) {
     const mediana = ord[ord.length >> 1];
     tempi.length = 0;
     if (mediana > 19.5) {
+      veloci = 0;
+      if (++lente < 2) return; // serve una conferma: due finestre lente di fila
+      lente = 0;
+      if (promossa && dprMax > 1.5) {
+        // la risoluzione Retina era troppo: si torna a 1,5 e non si riprova
+        dprMax = 1.5;
+        applicaQualita();
+        return;
+      }
+      if (!riferimento) riferimento = mediana;
+      const migliorato = mediana < riferimento * 0.88;
+      if (migliorato) { riferimento = mediana; riduzioni = 0; }
+      if (riduzioni >= 3 && !migliorato) {
+        // tre riduzioni senza alcun effetto: il limite non è la scheda grafica (ritmo imposto dal sistema).
+        // Si ripristina tutto e ci si ferma.
+        qualita = QUALITA_INIZIALE;
+        scala = 0;
+        bloccata = true;
+        applicaQualita();
+        return;
+      }
+      if (qualita === 0 && scala === SCALE.length - 1) { bloccata = true; return; }
       if (qualita > 0) qualita--;
       else scala++;
+      riduzioni++;
       applicaQualita();
+    } else {
+      lente = 0;
+      // margine ampio a qualità piena su schermo Retina: si sale alla risoluzione piena (una volta sola)
+      if (!leggera && !promossa && qualita === QUALITA_INIZIALE && scala === 0 && mediana < 10.5 && (window.devicePixelRatio || 1) > 1.5) {
+        if (++veloci >= 3) {
+          promossa = true;
+          dprMax = 2;
+          applicaQualita();
+        }
+      } else veloci = 0;
     }
   }
 
@@ -455,10 +498,16 @@ export function avvia(sezione, opzioni = {}) {
   ro.observe(host);
 
   // la scena è pronta: la tela compare sopra il primo fotogramma
-  requestAnimationFrame(() => {
-    disegna(performance.now());
-    sezione.classList.add("is-3d-pronto");
-  });
+  // Gli shader si compilano tutti prima, in parallelo dove il browser lo consente: senza, Safari li
+  // compila uno alla volta la prima volta che servono, con uno scatto a ogni nuova fase.
+  const mostra = () =>
+    requestAnimationFrame(() => {
+      disegna(performance.now());
+      sezione.classList.add("is-3d-pronto");
+    });
+  scene.traverse((o) => (o.visible = true)); // anche i pezzi che compaiono più avanti (applicaStato li rinasconde)
+  if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(mostra, mostra);
+  else mostra();
 
   // i mestieri della barra laterale portano al punto giusto della scena (con Maiusc o Ctrl: alla pagina)
   return {
