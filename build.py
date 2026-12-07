@@ -695,7 +695,7 @@ def form(titolo="Richiedi un sopralluogo", sottotitolo="Ti ricontattiamo negli o
     uid = "f" + hashlib.md5((titolo + servizio).encode()).hexdigest()[:5]
     return f"""<div class="modulo" data-rivela>
 <h3 class="modulo__titolo">{esc(titolo)}</h3><p class="modulo__sotto">{esc(sottotitolo)}</p>
-<form class="form" action="/api/contatti" method="post" novalidate data-contact-form>
+<form class="form" action="/api/contatti/" method="post" novalidate data-contact-form>
   <div class="campo"><label for="{uid}-nome">Nome e cognome <span aria-hidden="true">*</span></label><input id="{uid}-nome" name="nome" type="text" autocomplete="name" maxlength="100" required><span class="campo__riga" aria-hidden="true"></span></div>
   <div class="campo"><label for="{uid}-tel">Telefono <span aria-hidden="true">*</span></label><input id="{uid}-tel" name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" required><span class="campo__riga" aria-hidden="true"></span></div>
   <div class="campo"><label for="{uid}-email">Email</label><input id="{uid}-email" name="email" type="email" autocomplete="email" maxlength="150"><span class="campo__riga" aria-hidden="true"></span></div>
