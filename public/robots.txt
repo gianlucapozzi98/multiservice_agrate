@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /gestione/
 
 Sitemap: https://www.multiservice-srls.it/sitemap.xml

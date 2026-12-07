@@ -26,6 +26,7 @@ src/
 strumenti/3d/           sorgenti della scena 3D (Three.js, GSAP, Lenis) e script per compilarla e
                         ricavarne i fotogrammi; serve Node solo qui, non per pubblicare il sito
 api/contatti.js         funzione Vercel che riceve il modulo e invia l'email
+api/gestione/           funzioni della pagina /gestione (accesso, foto, lavori)
 vercel.json             header di sicurezza (CSP), cache, redirect dai vecchi indirizzi WordPress
 .pages.yml              configurazione del pannello Pages CMS (moduli per i lavori)
 .github/workflows/      aggiorna-sito.yml: rigenera public/ a ogni modifica di contenuti o foto
@@ -124,21 +125,45 @@ in `strumenti/3d/og-sorgente.jpg` (da cui `build.py` ricava `og-multiservice.jpg
 
 ## Aggiornare i contenuti
 
-### Dal pannello (per l'impresa)
+### Dalla pagina `/gestione` (per l'impresa)
 
-L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pagescms.org)**, accedendo con la propria email: nessun account GitHub. Ogni salvataggio crea un commit; la GitHub Action `aggiorna-sito.yml` rigenera `public/` (con Pillow, convertendo solo le foto nuove) e salva il risultato; Vercel pubblica. In tutto un paio di minuti.
+L'impresa aggiunge e modifica i lavori da **https://www.multiservice-srls.it/gestione**, dal telefono, con una
+password. La pagina non è collegata dal sito ed è esclusa dai motori di ricerca. La guida da consegnare è
+[`docs/GUIDA-PANNELLO.md`](docs/GUIDA-PANNELLO.md).
 
-- Ordine nel sito: anno di fine lavori (dal più recente), poi data di inserimento. I primi 4 compaiono in home.
-- Le foto si caricano nei campi «a lavori finiti», «durante», «prima» e «altre»: in galleria compaiono in quest'ordine, con l'etichetta della fase. Anche le foto del «confronto prima e dopo» entrano in galleria: un lavoro con foto solo lì viene pubblicato lo stesso. La descrizione per i lettori di schermo e Google è generata da titolo, comune e fase (le descrizioni scritte a mano dei cantieri iniziali sono nel campo nascosto `descrizioni`).
-- **Limite**: Pages CMS non accetta file sopra ~3 MB (limite di Vercel sulle richieste, 4,5 MB, con l'invio in base64). Le foto più pesanti vanno ridotte prima: vedi la guida per l'impresa, `docs/GUIDA-PANNELLO.md`.
-- «Bozza» nasconde il lavoro dal sito (pagina, elenchi, home e sitemap) finché non viene disattivata. Il lavoro di prova «PROVA 1 – AGRATE» (`contenuti/lavori/prova-1-agrate.json`) è in bozza: si può eliminare dal pannello.
+- Elenco dei lavori **raggruppati per servizio**, con filtro.
+- Modulo con testi, servizi collegati e foto divise in prima / durante / dopo (più foto per volta, riordinabili),
+  scelta della copertina e del confronto prima e dopo, bozza.
+- Le foto vengono rimpicciolite sul dispositivo (max 2000 px, JPEG): spariscono anche i dati nascosti (posizione GPS).
+- Dopo il salvataggio la pagina aspetta e dice «È online!» quando il sito è stato rigenerato.
+
+**Come funziona.** `src/assets/js/gestione.js` è l'interfaccia; `api/gestione/` sono le funzioni Vercel
+(`_lib.js` è la libreria, `accesso.js`, `foto.js`, `lavori.js` le chiamate). Ogni foto viene messa da parte su GitHub
+come *blob*; il salvataggio scrive `contenuti/lavori/<nome>.json` e le foto in `foto/lavori/<nome>/` **in un solo
+commit** su `main`. Quel commit fa partire la GitHub Action `aggiorna-sito.yml`, che rigenera `public/` e lo salva a
+nome del titolare; Vercel pubblica. `build.py` scrive in `public/gestione/stato.json` l'impronta di ogni scheda: la
+pagina la confronta con quella appena salvata per sapere quando è online.
+
+Le foto tolte dalla pagina vengono cancellate dal repository solo se erano state caricate da lì (nome
+`fase-impronta.jpg`); quelle messe a mano restano, perché possono essere usate in altre pagine. Se una foto usata
+nella galleria di un servizio non esiste più, `build.py` la salta con un avviso invece di fermarsi.
+
+**Da configurare una volta su Vercel** (Settings → Environment Variables, ambiente *Production*, poi rifare il deploy):
+
+| Variabile | Valore |
+|---|---|
+| `GESTIONE_PASSWORD` | la password dell'impresa, almeno 8 caratteri. Cambiarla fa uscire tutti i dispositivi |
+| `GITHUB_TOKEN` | token GitHub *fine-grained* con accesso **solo** a `multiservice_agrate`, permesso **Contents: Read and write**. Va rinnovato alla scadenza: quando è scaduto, la pagina lo dice |
+| `GITHUB_BRANCH`, `GITHUB_REPO` | facoltative (predefinite `main` e `gianlucapozzi98/multiservice_agrate`) |
+
+Il token deve essere del proprietario del repository: il commit risulta a suo nome e la Action parte.
+Prima di modificare il codice in locale fai `git pull`: l'impresa potrebbe aver aggiunto lavori nel frattempo.
+
+Resta valido anche **Pages CMS** (`.pages.yml`), che scrive gli stessi file: le due strade sono compatibili.
+
+- Ordine nel sito: anno di fine lavori (dal più recente), poi data di inserimento.
+- «Bozza» nasconde il lavoro dal sito (pagina, elenchi, home e sitemap) finché non viene disattivata. Il lavoro di prova «PROVA 1 – AGRATE» è in bozza: si può eliminare da `/gestione`.
 - Un dato sbagliato non blocca il sito: `build.py` salta la foto o il lavoro con un avviso, visibile nel log della Action.
-
-**Primo collegamento (una volta sola, da chi gestisce il repository):**
-1. Vai su [app.pagescms.org](https://app.pagescms.org), accedi con GitHub e installa la GitHub App di Pages CMS sul repository `multiservice_agrate`.
-2. Apri il repository nel pannello: legge `.pages.yml` e mostra «Lavori e cantieri».
-3. In **Collaborators** invita l'email dell'impresa: riceverà un link per accedere.
-4. In GitHub → Settings → Actions → General verifica che le Actions siano abilitate.
 
 ### A mano (per lo sviluppatore)
 
@@ -182,7 +207,7 @@ I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggia
 
 - [x] **Ragione sociale**: «Multiservice S.r.l.», confermata dal certificato ISO 2025, dall'attestazione SOA 2026 e dal piede del vecchio sito («MULTISERVICE SRL»). Solo il certificato F-Gas del 2024 riporta ancora «S.r.l.s.».
 - [ ] **Capitale sociale**: nel footer c'è «€ 10.000,00», preso da un sito che ripubblica i dati camerali (ufficiocamerale.it), non da una visura: **da confermare**, indicando anche se è interamente versato. Il numero REA (MI-2584571) viene dall'attestazione SOA.
-- [ ] **PEC** (obbligatoria nel footer per le società di capitali, art. 2250 c.c.) → `pec` in `contenuti/azienda.json`. Non inserita: la fonte pubblica trovata la mostra in parte mascherata, serve l'indirizzo esatto.
+- [x] **PEC**: il cliente ha scelto di non pubblicarla. Nel footer non compare; se in futuro la si vuole mostrare basta scriverla in `pec` in `contenuti/azienda.json`.
 - [ ] **Numero civico della sede operativa**: il sito usa «Via Cesare Battisti 8/10» (come nel certificato ISO); il vecchio sito riportava «n° 8». Confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
 - [x] **Email**: il sito usa `info@multi-servicesrl.com` (comunicata dal cliente). Ricordarsi di aggiornare anche `CONTATTI_DESTINATARIO` nelle variabili d'ambiente di Vercel, altrimenti le richieste del modulo continuano ad arrivare al vecchio indirizzo.
