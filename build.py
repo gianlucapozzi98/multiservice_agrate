@@ -53,6 +53,26 @@ A = load_json("azienda.json")
 SERVIZI = load_json("servizi.json")["servizi"]
 CATEGORIE = load_json("categorie-lavori.json")["categorie"]
 SERV_BY_SLUG = {s["slug"]: s for s in SERVIZI}
+
+
+def _controlla_foto_servizi():
+    """Una foto tolta (per esempio dalla pagina /gestione) non deve fermare il sito: nelle gallerie dei
+    servizi le foto che non esistono più vengono saltate, con un avviso."""
+    for s in SERVIZI:
+        esiste = lambda v: isinstance(v, dict) and (ROOT / "foto" / str(v.get("src", ""))).is_file()
+        if s.get("galleria"):
+            buone = [g for g in s["galleria"] if esiste(g)]
+            if len(buone) != len(s["galleria"]):
+                print(f'  ATTENZIONE: servizio {s["slug"]}: {len(s["galleria"]) - len(buone)} foto della galleria non esistono più, saltate')
+            s["galleria"] = buone
+        if s.get("copertina") and not esiste(s["copertina"]):
+            print(f'  ATTENZIONE: servizio {s["slug"]}: la foto di copertina non esiste più')
+            s["copertina"] = s["galleria"][0] if s.get("galleria") else None
+            if not s["copertina"]:
+                del s["copertina"]
+
+
+_controlla_foto_servizi()
 OGGI = datetime.date.today()
 DOMINIO = A["dominio"].rstrip("/")
 
@@ -922,7 +942,8 @@ def footer_html():
         f'<li><span>P.IVA</span> {esc(A["partita_iva"])}</li>'
         + dato_societario("REA", A.get("rea"), "rea")
         + dato_societario("Capitale sociale", A.get("capitale_sociale"), "capitale_sociale")
-        + dato_societario("PEC", A.get("pec"), "pec")
+        # la PEC compare solo se indicata in azienda.json (scelta del cliente: non pubblicarla)
+        + (f'<li><span>PEC</span> {esc(A["pec"])}</li>' if A.get("pec") else "")
     )
     return f"""<footer class="piede">
   <div class="contenitore">
@@ -1331,6 +1352,115 @@ def build_work_pages():
         write_page(meta["percorso"], layout(meta, body), "0.6")
 
 
+def build_gestione():
+    """Pagina /gestione (non collegata dal sito, esclusa dai motori di ricerca e dalla sitemap): l'impresa
+    aggiunge e modifica i lavori da sola. Il motore è in api/gestione/, l'interfaccia in
+    src/assets/js/gestione.js. Qui si scrive anche stato.json, con l'impronta di ogni scheda pubblicata:
+    serve alla pagina per capire quando una modifica è andata online."""
+    config = {
+        "servizi": [{"slug": s, "nome": SERV_BY_SLUG[s]["nome_esteso"]} for s in ORDINE_SERVIZI],
+        "categorie": [{"slug": k, "nome": v} for k, v in CATEGORIE.items()],
+        "luoghi": sorted({l["luogo"] for l in LAVORI} | {f"{z} (MB)" for z in ("Agrate Brianza", "Monza")}),
+    }
+    pagina = f"""<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestione lavori | {esc(A["nome"])}</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1D2A33">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{asset("/assets/css/style.css")}">
+<link rel="stylesheet" href="{asset("/assets/css/gestione.css")}">
+<script src="{asset("/assets/js/gestione.js")}" defer></script>
+<script type="application/json" id="g-config">{ld_json(config)}</script>
+</head>
+<body class="gestione">
+<header class="g-testa"><div class="g-pagina g-testa__in">
+  <svg class="marchio__logo" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#logo-ms"></use></svg>
+  <strong>Gestione lavori</strong>
+  <button class="g-esci" type="button" id="g-esci" hidden>Esci</button>
+</div></header>
+<main class="g-pagina">
+  <p class="g-avviso" id="g-avviso" role="status" aria-live="polite"></p>
+
+  <section id="g-accesso" hidden>
+    <h1>Entra</h1>
+    <p class="g-intro">Da qui aggiungi e modifichi i lavori che compaiono sul sito. Su questo dispositivo l'accesso resta valido per 30 giorni.</p>
+    <form class="g-scheda" id="g-form-accesso">
+      <div class="g-campo"><label for="g-password">Password</label><input id="g-password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn--primario btn--pieno" type="submit"><span class="btn__testo">Entra</span></button>
+    </form>
+  </section>
+
+  <section id="g-elenco" hidden>
+    <div class="g-barra"><h1>I lavori</h1>
+      <button class="btn btn--primario" type="button" id="g-nuovo"><span class="btn__testo">Aggiungi un lavoro</span></button></div>
+    <p class="g-intro">Sono raggruppati per servizio, come sul sito. Tocca un lavoro per modificarlo.</p>
+    <div class="g-filtri" id="g-filtri" role="group" aria-label="Mostra i lavori di un servizio"></div>
+    <div id="g-gruppi"></div>
+  </section>
+
+  <section id="g-modulo" hidden>
+    <h1 id="g-modulo-titolo">Nuovo lavoro</h1>
+    <p class="g-intro">Compila i campi, aggiungi le foto e salva. I campi con * sono obbligatori.</p>
+    <form class="g-scheda" id="g-form" novalidate>
+      <div class="g-campo"><label for="g-titolo">Titolo del lavoro *</label><input id="g-titolo" name="titolo" type="text" maxlength="80" minlength="3" required>
+        <small>Cosa avete fatto, senza il nome della città. Es. «Ristrutturazione completa di un appartamento».</small></div>
+      <div class="g-due">
+        <div class="g-campo"><label for="g-luogo">Comune e provincia *</label><input id="g-luogo" name="luogo" type="text" maxlength="60" list="g-luoghi" required><datalist id="g-luoghi"></datalist><small>Es. «Monza (MB)». Niente via né numero civico.</small></div>
+        <div class="g-campo"><label for="g-anno">Anno di fine lavori *</label><input id="g-anno" name="anno" type="number" min="2000" max="2100" step="1" inputmode="numeric" required></div>
+      </div>
+      <div class="g-due">
+        <div class="g-campo"><label for="g-categoria">Tipologia *</label><select id="g-categoria" name="categoria" required></select><small>Serve per i filtri della pagina Lavori.</small></div>
+        <div class="g-campo"><label for="g-tipologia">Tipo di edificio</label><input id="g-tipologia" name="tipologia" type="text" maxlength="40"><small>Appartamento, Villa, Condominio, Capannone…</small></div>
+      </div>
+      <div class="g-campo"><label for="g-sommario">Descrizione breve *</label><textarea id="g-sommario" name="sommario" maxlength="220" minlength="10" rows="3" required></textarea><small>Una o due frasi: è il testo che si legge negli elenchi e su Google.</small></div>
+      <div class="g-campo"><label for="g-testo">Racconto del lavoro</label><textarea id="g-testo" name="testo" maxlength="3000" rows="6"></textarea><small>Facoltativo. Lascia una riga vuota per andare a capo.</small></div>
+      <div class="g-campo"><label for="g-interventi">Lavorazioni eseguite</label><textarea id="g-interventi" name="interventi" rows="4"></textarea><small>Una per riga: Demolizioni, Nuovo bagno, Tinteggiatura…</small></div>
+
+      <div class="g-blocco"><h2>In quali servizi mostrarlo</h2>
+        <p class="g-nota">Il lavoro compare nella pagina di ogni servizio che scegli.</p>
+        <div class="g-spunte" id="g-servizi"></div></div>
+
+      <div class="g-blocco"><h2>Foto</h2>
+        <p class="g-nota">Puoi sceglierne più di una alla volta. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
+        <div id="g-foto"></div>
+        <div id="g-scelte"></div></div>
+
+      <div class="g-blocco"><label class="g-spunta"><input type="checkbox" name="bozza"><span><strong>Bozza</strong>: salva senza mostrarlo sul sito</span></label></div>
+
+      <div class="g-azioni">
+        <button class="btn btn--primario" type="submit" id="g-salva"><span class="btn__testo">Salva e pubblica</span></button>
+        <button class="btn btn--secondario" type="button" id="g-annulla"><span class="btn__testo">Annulla</span></button>
+        <a class="link" id="g-vedi" href="/lavori/" target="_blank" rel="noopener" hidden>Vedi sul sito</a>
+        <button class="g-pericolo" type="button" id="g-elimina" hidden>Elimina</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="g-attesa" class="g-attesa" hidden>
+    <h1 id="g-attesa-titolo">Sto aggiornando il sito…</h1>
+    <p id="g-attesa-testo"></p>
+    <div class="g-attesa__barra" id="g-attesa-barra"></div>
+    <div class="azioni" id="g-attesa-azioni" hidden>
+      <a class="btn btn--primario" id="g-attesa-vedi" href="/lavori/" target="_blank" rel="noopener"><span class="btn__testo">Vedi sul sito</span></a>
+      <button class="btn btn--secondario" type="button" id="g-attesa-elenco"><span class="btn__testo">Torna ai lavori</span></button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
+"""
+    cartella = OUT / "gestione"
+    cartella.mkdir(parents=True, exist_ok=True)
+    (cartella / "index.html").write_text(pagina, encoding="utf-8")
+    stato = {"lavori": {slugify(p.stem): hashlib.sha1(p.read_bytes()).hexdigest()[:12] for p in sorted((CONT / "lavori").glob("*.json"))}}
+    (cartella / "stato.json").write_text(json.dumps(stato, sort_keys=True), encoding="utf-8")
+
+
 # --------------------------------------------------------------------------
 # File di supporto: favicon, immagine social, sitemap, robots, manifest
 # --------------------------------------------------------------------------
@@ -1435,7 +1565,7 @@ def build_misc():
         sitemap.append(f"  <url><loc>{DOMINIO}{percorso}</loc><lastmod>{DATE_PAGINE[percorso]['data']}</lastmod><priority>{prio}</priority></url>")
     sitemap.append("</urlset>")
     (OUT / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
-    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {DOMINIO}/sitemap.xml\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /gestione/\n\nSitemap: {DOMINIO}/sitemap.xml\n", encoding="utf-8")
     manifest = {
         "name": f'{A["nome"]} Impresa Edile', "short_name": A["nome"], "lang": "it",
         "start_url": "/", "display": "standalone", "background_color": "#F2F4F3", "theme_color": "#121416",
@@ -1460,6 +1590,7 @@ def main():
     build_static_pages()
     build_service_pages()
     build_work_pages()
+    build_gestione()
     build_icons()
     build_misc()
     # elimina le versioni WebP di foto non più usate

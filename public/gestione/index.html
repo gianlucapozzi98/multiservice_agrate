@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestione lavori | Multiservice</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1D2A33">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/style.css?v=89b5021aaa">
+<link rel="stylesheet" href="/assets/css/gestione.css?v=fe431be78e">
+<script src="/assets/js/gestione.js?v=6bf9c1b925" defer></script>
+<script type="application/json" id="g-config">{"servizi":[{"slug":"ristrutturazioni","nome":"Ristrutturazioni chiavi in mano"},{"slug":"impianti-elettrici-ed-idraulici","nome":"Impianti elettrici e idraulici"},{"slug":"rivestimenti","nome":"Pavimenti e rivestimenti"},{"slug":"imbiancature","nome":"Imbiancature e finiture decorative"},{"slug":"serramenti","nome":"Serramenti, porte e tende"},{"slug":"rifacimento-tetti","nome":"Rifacimento tetti"},{"slug":"facciate-e-cappotto-termico","nome":"Facciate e cappotto termico"},{"slug":"immobili-industriali","nome":"Ristrutturazione di immobili industriali"},{"slug":"impianti-fotovoltaici","nome":"Impianti fotovoltaici"},{"slug":"progettazione-e-pratiche-edilizie","nome":"Progettazione e pratiche edilizie"}],"categorie":[{"slug":"ristrutturazioni","nome":"Ristrutturazioni"},{"slug":"facciate","nome":"Facciate e cappotto"},{"slug":"tetti","nome":"Tetti"},{"slug":"imbiancature","nome":"Imbiancature"},{"slug":"rivestimenti","nome":"Rivestimenti"},{"slug":"impianti","nome":"Impianti"},{"slug":"serramenti","nome":"Serramenti"}],"luoghi":["Agrate Brianza (MB)","Burago di Molgora (MB)","Merate (LC)","Milano","Monza (MB)"]}</script>
+</head>
+<body class="gestione">
+<header class="g-testa"><div class="g-pagina g-testa__in">
+  <svg class="marchio__logo" aria-hidden="true" focusable="false"><use href="/assets/img/icons.svg#logo-ms"></use></svg>
+  <strong>Gestione lavori</strong>
+  <button class="g-esci" type="button" id="g-esci" hidden>Esci</button>
+</div></header>
+<main class="g-pagina">
+  <p class="g-avviso" id="g-avviso" role="status" aria-live="polite"></p>
+
+  <section id="g-accesso" hidden>
+    <h1>Entra</h1>
+    <p class="g-intro">Da qui aggiungi e modifichi i lavori che compaiono sul sito. Su questo dispositivo l'accesso resta valido per 30 giorni.</p>
+    <form class="g-scheda" id="g-form-accesso">
+      <div class="g-campo"><label for="g-password">Password</label><input id="g-password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn--primario btn--pieno" type="submit"><span class="btn__testo">Entra</span></button>
+    </form>
+  </section>
+
+  <section id="g-elenco" hidden>
+    <div class="g-barra"><h1>I lavori</h1>
+      <button class="btn btn--primario" type="button" id="g-nuovo"><span class="btn__testo">Aggiungi un lavoro</span></button></div>
+    <p class="g-intro">Sono raggruppati per servizio, come sul sito. Tocca un lavoro per modificarlo.</p>
+    <div class="g-filtri" id="g-filtri" role="group" aria-label="Mostra i lavori di un servizio"></div>
+    <div id="g-gruppi"></div>
+  </section>
+
+  <section id="g-modulo" hidden>
+    <h1 id="g-modulo-titolo">Nuovo lavoro</h1>
+    <p class="g-intro">Compila i campi, aggiungi le foto e salva. I campi con * sono obbligatori.</p>
+    <form class="g-scheda" id="g-form" novalidate>
+      <div class="g-campo"><label for="g-titolo">Titolo del lavoro *</label><input id="g-titolo" name="titolo" type="text" maxlength="80" minlength="3" required>
+        <small>Cosa avete fatto, senza il nome della città. Es. «Ristrutturazione completa di un appartamento».</small></div>
+      <div class="g-due">
+        <div class="g-campo"><label for="g-luogo">Comune e provincia *</label><input id="g-luogo" name="luogo" type="text" maxlength="60" list="g-luoghi" required><datalist id="g-luoghi"></datalist><small>Es. «Monza (MB)». Niente via né numero civico.</small></div>
+        <div class="g-campo"><label for="g-anno">Anno di fine lavori *</label><input id="g-anno" name="anno" type="number" min="2000" max="2100" step="1" inputmode="numeric" required></div>
+      </div>
+      <div class="g-due">
+        <div class="g-campo"><label for="g-categoria">Tipologia *</label><select id="g-categoria" name="categoria" required></select><small>Serve per i filtri della pagina Lavori.</small></div>
+        <div class="g-campo"><label for="g-tipologia">Tipo di edificio</label><input id="g-tipologia" name="tipologia" type="text" maxlength="40"><small>Appartamento, Villa, Condominio, Capannone…</small></div>
+      </div>
+      <div class="g-campo"><label for="g-sommario">Descrizione breve *</label><textarea id="g-sommario" name="sommario" maxlength="220" minlength="10" rows="3" required></textarea><small>Una o due frasi: è il testo che si legge negli elenchi e su Google.</small></div>
+      <div class="g-campo"><label for="g-testo">Racconto del lavoro</label><textarea id="g-testo" name="testo" maxlength="3000" rows="6"></textarea><small>Facoltativo. Lascia una riga vuota per andare a capo.</small></div>
+      <div class="g-campo"><label for="g-interventi">Lavorazioni eseguite</label><textarea id="g-interventi" name="interventi" rows="4"></textarea><small>Una per riga: Demolizioni, Nuovo bagno, Tinteggiatura…</small></div>
+
+      <div class="g-blocco"><h2>In quali servizi mostrarlo</h2>
+        <p class="g-nota">Il lavoro compare nella pagina di ogni servizio che scegli.</p>
+        <div class="g-spunte" id="g-servizi"></div></div>
+
+      <div class="g-blocco"><h2>Foto</h2>
+        <p class="g-nota">Puoi sceglierne più di una alla volta. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
+        <div id="g-foto"></div>
+        <div id="g-scelte"></div></div>
+
+      <div class="g-blocco"><label class="g-spunta"><input type="checkbox" name="bozza"><span><strong>Bozza</strong>: salva senza mostrarlo sul sito</span></label></div>
+
+      <div class="g-azioni">
+        <button class="btn btn--primario" type="submit" id="g-salva"><span class="btn__testo">Salva e pubblica</span></button>
+        <button class="btn btn--secondario" type="button" id="g-annulla"><span class="btn__testo">Annulla</span></button>
+        <a class="link" id="g-vedi" href="/lavori/" target="_blank" rel="noopener" hidden>Vedi sul sito</a>
+        <button class="g-pericolo" type="button" id="g-elimina" hidden>Elimina</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="g-attesa" class="g-attesa" hidden>
+    <h1 id="g-attesa-titolo">Sto aggiornando il sito…</h1>
+    <p id="g-attesa-testo"></p>
+    <div class="g-attesa__barra" id="g-attesa-barra"></div>
+    <div class="azioni" id="g-attesa-azioni" hidden>
+      <a class="btn btn--primario" id="g-attesa-vedi" href="/lavori/" target="_blank" rel="noopener"><span class="btn__testo">Vedi sul sito</span></a>
+      <button class="btn btn--secondario" type="button" id="g-attesa-elenco"><span class="btn__testo">Torna ai lavori</span></button>
+    </div>
+  </section>
+</main>
+</body>
+</html>
