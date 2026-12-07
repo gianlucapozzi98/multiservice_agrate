@@ -9,8 +9,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/style.css?v=89b5021aaa">
-<link rel="stylesheet" href="/assets/css/gestione.css?v=fe431be78e">
-<script src="/assets/js/gestione.js?v=6bf9c1b925" defer></script>
+<link rel="stylesheet" href="/assets/css/gestione.css?v=ea39c41909">
+<script src="/assets/js/gestione.js?v=b52332d1e6" defer></script>
 <script type="application/json" id="g-config">{"servizi":[{"slug":"ristrutturazioni","nome":"Ristrutturazioni chiavi in mano"},{"slug":"impianti-elettrici-ed-idraulici","nome":"Impianti elettrici e idraulici"},{"slug":"rivestimenti","nome":"Pavimenti e rivestimenti"},{"slug":"imbiancature","nome":"Imbiancature e finiture decorative"},{"slug":"serramenti","nome":"Serramenti, porte e tende"},{"slug":"rifacimento-tetti","nome":"Rifacimento tetti"},{"slug":"facciate-e-cappotto-termico","nome":"Facciate e cappotto termico"},{"slug":"immobili-industriali","nome":"Ristrutturazione di immobili industriali"},{"slug":"impianti-fotovoltaici","nome":"Impianti fotovoltaici"},{"slug":"progettazione-e-pratiche-edilizie","nome":"Progettazione e pratiche edilizie"}],"categorie":[{"slug":"ristrutturazioni","nome":"Ristrutturazioni"},{"slug":"facciate","nome":"Facciate e cappotto"},{"slug":"tetti","nome":"Tetti"},{"slug":"imbiancature","nome":"Imbiancature"},{"slug":"rivestimenti","nome":"Rivestimenti"},{"slug":"impianti","nome":"Impianti"},{"slug":"serramenti","nome":"Serramenti"}],"luoghi":["Agrate Brianza (MB)","Burago di Molgora (MB)","Merate (LC)","Milano","Monza (MB)"]}</script>
 </head>
 <body class="gestione">
@@ -43,6 +43,8 @@
     <h1 id="g-modulo-titolo">Nuovo lavoro</h1>
     <p class="g-intro">Compila i campi, aggiungi le foto e salva. I campi con * sono obbligatori.</p>
     <form class="g-scheda" id="g-form" novalidate>
+     <div class="g-colonne">
+      <div class="g-colonna">
       <div class="g-campo"><label for="g-titolo">Titolo del lavoro *</label><input id="g-titolo" name="titolo" type="text" maxlength="80" minlength="3" required>
         <small>Cosa avete fatto, senza il nome della città. Es. «Ristrutturazione completa di un appartamento».</small></div>
       <div class="g-due">
@@ -60,13 +62,17 @@
       <div class="g-blocco"><h2>In quali servizi mostrarlo</h2>
         <p class="g-nota">Il lavoro compare nella pagina di ogni servizio che scegli.</p>
         <div class="g-spunte" id="g-servizi"></div></div>
+      </div>
 
-      <div class="g-blocco"><h2>Foto</h2>
-        <p class="g-nota">Puoi sceglierne più di una alla volta. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
+      <div class="g-colonna">
+      <div class="g-blocco g-blocco--foto"><h2>Foto</h2>
+        <p class="g-nota">Puoi sceglierne più di una alla volta<span class="g-solo-pc">, oppure trascinarle dal computer dentro il riquadro giusto. Per cambiare l'ordine, trascina una foto sopra un'altra</span>. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
         <div id="g-foto"></div>
         <div id="g-scelte"></div></div>
 
       <div class="g-blocco"><label class="g-spunta"><input type="checkbox" name="bozza"><span><strong>Bozza</strong>: salva senza mostrarlo sul sito</span></label></div>
+      </div>
+     </div>
 
       <div class="g-azioni">
         <button class="btn btn--primario" type="submit" id="g-salva"><span class="btn__testo">Salva e pubblica</span></button>
