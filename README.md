@@ -168,6 +168,11 @@ L'impresa aggiunge e modifica i lavori da **[app.pagescms.org](https://app.pages
    - `CONTATTI_DESTINATARIO` (es. `info@multi-servicesrl.com`)
    - `CONTATTI_MITTENTE` (es. `Sito Multiservice <sito@multiservice-srls.it>`)
 
+   Su Resend creare la chiave con permesso **«Sending access»** (solo invio), una per cliente: una chiave così
+   non può leggere le email spedite e si può revocare senza toccare gli altri siti. L'account Resend è unico,
+   di chi gestisce i siti: il registro degli invii resta visibile lì, quindi con il cliente serve la nomina a
+   responsabile del trattamento (art. 28 GDPR). L'oggetto delle email non contiene dati della persona.
+
    Finché non sono impostate, il modulo propone l'invio della richiesta via WhatsApp o email.
 4. Collega il dominio www.multiservice-srls.it. I vecchi indirizzi WordPress dei cantieri (`/cantiere-…`, `/i-nostri-lavori/`) hanno già i redirect permanenti; quelli dei servizi, delle certificazioni, dei contatti e delle policy restano identici.
 

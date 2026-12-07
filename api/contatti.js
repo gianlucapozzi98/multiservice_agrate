@@ -118,7 +118,8 @@ module.exports = async function handler(req, res) {
   const payload = {
     from,
     to: to.split(",").map((s) => s.trim()).filter(Boolean),
-    subject: `Richiesta preventivo: ${d.nome}${d.servizio ? " · " + d.servizio : ""}`.slice(0, 180),
+    // Niente dati della persona nell'oggetto: è la parte più esposta (elenchi, notifiche, registro degli invii)
+    subject: `Nuova richiesta di sopralluogo dal sito${d.servizio ? " · " + d.servizio : ""}`.slice(0, 180),
     text,
     html,
   };
