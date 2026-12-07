@@ -96,9 +96,28 @@ function webgl2() {
   }
 }
 
+/**
+ * Avvia la scena. Restituisce subito (null se manca WebGL 2): la preparazione vera e propria è
+ * spezzata in tanti passi brevi, così la pagina non si blocca mentre la scena si costruisce.
+ * Se qualcosa va storto chiama opzioni.onErrore (main.js passa ai fotogrammi fissi).
+ */
 export function avvia(sezione, opzioni = {}) {
-  const fotogramma = opzioni.fotogramma; // numero 0..1 in modalità fotogramma
   if (!webgl2()) return null;
+  const pronto = prepara(sezione, opzioni).catch((e) => {
+    console.error(e);
+    if (opzioni.onErrore) opzioni.onErrore();
+  });
+  return { pronto };
+}
+
+// cede il controllo al browser per un fotogramma (scroll, tocchi e disegno della pagina passano avanti)
+const pausa = () => new Promise((r) => setTimeout(r, 0));
+
+async function prepara(sezione, opzioni = {}) {
+  const fotogramma = opzioni.fotogramma; // numero 0..1 in modalità fotogramma
+  // con /?tempi nell'indirizzo la console riporta quanto dura ogni passo dell'avvio
+  const t00 = performance.now(), cron = /[?&]tempi\b/.test(location.search);
+  const T = (nome) => cron && console.log(`[hero] ${nome}: ${Math.round(performance.now() - t00)} ms`);
   const host = sezione.querySelector(".hero__canvas");
   const fasi = JSON.parse(document.getElementById("hero-fasi")?.textContent || "[]");
   const leggera = fotogramma === undefined && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 760);
@@ -113,19 +132,25 @@ export function avvia(sezione, opzioni = {}) {
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.5, 260);
   impostaLeggero(leggera);
-  const S = creaScena(scene, { leggera });
+  await pausa();
+  T("renderer");
+  const S = await creaScena(scene, { leggera, pausa });
+  T("scena costruita");
   const post = new Post(renderer, { hdr: true, msaa: leggera ? 0 : 4 });
 
   // riflessi e luce d'ambiente presi dal cielo della scena (mattina e tardo pomeriggio)
   const pmrem = new PMREMGenerator(renderer);
-  const ambienti = [0, 1].map((sera) => {
+  const ambienti = [];
+  for (const sera of [0, 1]) {
+    await pausa();
     const sc = new Scene();
     const mat = S.cielo.material.clone();
     mat.uniforms = { uSera: { value: sera } };
     sc.add(new Mesh(new SphereGeometry(50, 24, 12), mat));
-    return pmrem.fromScene(sc, 0.03).texture;
-  });
+    ambienti.push(pmrem.fromScene(sc, 0.03).texture);
+  }
   pmrem.dispose();
+  T("ambiente");
   scene.environment = ambienti[0];
   scene.environmentIntensity = 0.32;
   let ambienteAttivo = 0;
@@ -348,7 +373,8 @@ export function avvia(sezione, opzioni = {}) {
       const vis = dentro && u > 0.12 && u < 0.92;
       etichetta.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
       etichetta.classList.toggle("is-visibile", vis);
-      etichetta.classList.toggle("is-sinistra", x > W * 0.62);
+      const aSinistra = etichetta.classList.contains("is-sinistra");
+      etichetta.classList.toggle("is-sinistra", x > W * (aSinistra ? 0.55 : 0.68));
     } else if (etichetta) etichetta.classList.remove("is-visibile");
   }
 
@@ -485,8 +511,9 @@ export function avvia(sezione, opzioni = {}) {
     // Lenis ammorbidisce già lo scroll: qui basta poco, altrimenti la scena insegue in ritardo
     scrub: leggera ? 0.6 : 0.35,
   });
+  let compilata = false; // finché i materiali non sono pronti non si disegna (il primo disegno li compilerebbe tutti insieme)
   const loop = () => {
-    if (visibile && !document.hidden) disegna(performance.now());
+    if (compilata && visibile && !document.hidden) disegna(performance.now());
   };
   gsap.ticker.add(loop);
 
@@ -503,11 +530,47 @@ export function avvia(sezione, opzioni = {}) {
   const mostra = () =>
     requestAnimationFrame(() => {
       disegna(performance.now());
+      T("primo disegno");
       sezione.classList.add("is-3d-pronto");
     });
-  scene.traverse((o) => (o.visible = true)); // anche i pezzi che compaiono più avanti (applicaStato li rinasconde)
-  if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(mostra, mostra);
-  else mostra();
+  // Riscaldamento. Il browser compila davvero un materiale solo la prima volta che lo usa: lasciato a
+  // sé, il primo fotogramma li compilava tutti insieme e teneva ferma la pagina per uno o due secondi
+  // (di più su Safari): era quello il "blocco" prima della partenza. Qui la scena viene disegnata su una
+  // tela di 32 pixel mostrando un materiale nuovo alla volta, con una pausa tra l'uno e l'altro: lo
+  // stesso lavoro, ma a fette di pochi millisecondi durante le quali la pagina continua a rispondere.
+  await pausa();
+  const oggetti = [];
+  scene.traverse((o) => {
+    o.visible = true; // anche i pezzi che compaiono più avanti (applicaStato li rinasconde)
+    if (o.isMesh || o.isPoints) oggetti.push(o);
+  });
+  oggetti.forEach((o) => (o.visible = false));
+  // si usa la tela vera della scena (stesso formato e stesso antialiasing: la scheda grafica prepara i
+  // materiali per quel formato preciso), solo rimpicciolita a 32 pixel per il tempo del riscaldamento
+  post.setSize(32, 32);
+  const visti = new Set();
+  for (const o of oggetti) {
+    const chiave = [].concat(o.material).map((m) => m.uuid).join() + (o.isInstancedMesh ? "i" : "") + (o.castShadow ? "o" : "");
+    if (visti.has(chiave)) continue;
+    visti.add(chiave);
+    o.visible = true;
+    renderer.setRenderTarget(post.scena);
+    renderer.render(scene, camera);
+    o.visible = false;
+    await pausa();
+  }
+  renderer.setRenderTarget(null);
+  // anche i passaggi di post-produzione, a scena ancora vuota
+  post.render(scene, camera, 0, 20);
+  await pausa();
+  oggetti.forEach((o) => (o.visible = true));
+  dimensiona();
+  T("materiali compilati");
+  await pausa();
+  compilata = true;
+  disegna(performance.now());
+  T("primo disegno");
+  sezione.classList.add("is-3d-pronto");
 
   // i mestieri della barra laterale portano al punto giusto della scena (con Maiusc o Ctrl: alla pagina)
   return {
