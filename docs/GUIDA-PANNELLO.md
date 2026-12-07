@@ -1,6 +1,8 @@
 # Come aggiungere un lavoro al sito
 
-Guida per chi lavora in Multiservice. Si fa tutto dal telefono, in pochi minuti.
+Guida per chi lavora in Multiservice. Si fa tutto dal telefono o dal computer, in pochi minuti.
+
+Dal computer le foto si possono anche **trascinare** dalla cartella dentro il riquadro giusto, e per cambiarne l'ordine basta trascinarne una sopra un'altra (o in un altro gruppo).
 
 ## Entrare
 

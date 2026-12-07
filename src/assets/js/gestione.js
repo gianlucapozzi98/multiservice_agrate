@@ -197,6 +197,23 @@
   }
   function tutteLeFoto() { return FASI.reduce(function (a, f) { return a.concat(foto[f[0]] || []); }, []); }
 
+  // Trascinamento (su PC): file dal computer dentro un gruppo, oppure una foto sopra un'altra per riordinare
+  var presa = null; // { fase, voce } della foto che si sta trascinando
+  function haFile(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; }
+  function sposta(faseA, indice) {
+    if (!presa) return;
+    var da = foto[presa.fase], i = da.indexOf(presa.voce);
+    if (i < 0) return;
+    da.splice(i, 1);
+    var a = foto[faseA];
+    if (indice == null || indice > a.length) indice = a.length;
+    a.splice(indice, 0, presa.voce);
+    // una foto del confronto che cambia gruppo non vale più per il confronto
+    if (presa.fase !== faseA) { if (cfPrima === presa.voce.id) cfPrima = ""; if (cfDopo === presa.voce.id) cfDopo = ""; }
+    presa = null;
+    disegnaFoto();
+  }
+
   function disegnaFoto() {
     var cont = $("#g-foto");
     cont.innerHTML = "";
@@ -216,18 +233,35 @@
         var segni = [];
         if (copertina === v.id) segni.push("Copertina");
         if (cfPrima === v.id || cfDopo === v.id) segni.push("Confronto");
-        return el("li", { class: "g-foto" + (v.stato !== "ok" ? " is-" + v.stato : "") }, [
+        var su = {
+          dragstart: function (e) { presa = { fase: fase, voce: v }; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", "foto"); } catch (err) {} e.currentTarget.classList.add("is-presa"); },
+          dragend: function (e) { e.currentTarget.classList.remove("is-presa"); },
+          dragover: function (e) { if (presa && presa.voce !== v) { e.preventDefault(); e.currentTarget.classList.add("is-bersaglio"); } },
+          dragleave: function (e) { e.currentTarget.classList.remove("is-bersaglio"); },
+          drop: function (e) { if (presa && !haFile(e)) { e.preventDefault(); e.stopPropagation(); sposta(fase, foto[fase].indexOf(v)); } }
+        };
+        return el("li", { class: "g-foto" + (v.stato !== "ok" ? " is-" + v.stato : ""), draggable: v.stato === "ok" ? "true" : null, su: su }, [
           el("span", { class: "g-foto__img" }, [v.stato === "carica" ? el("span", { class: "g-foto__attesa", testo: "carico…" }) : immagine(v.src, "Foto " + (i + 1) + ", " + f[1].toLowerCase())]),
           segni.length ? el("span", { class: "g-foto__segno", testo: segni.join(" · ") }) : null,
           el("span", { class: "g-foto__azioni" }, azioni)
         ]);
       }));
       var input = el("input", { type: "file", accept: "image/*", multiple: true, class: "sr-only", id: "g-file-" + fase, su: { change: function (e) { aggiungiFoto(fase, e.target.files); e.target.value = ""; } } });
-      cont.appendChild(el("fieldset", { class: "g-fase" }, [
+      cont.appendChild(el("fieldset", { class: "g-fase", su: {
+        dragover: function (e) { if (haFile(e) || presa) { e.preventDefault(); e.currentTarget.classList.add("is-sopra"); } },
+        dragleave: function (e) { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("is-sopra"); },
+        drop: function (e) {
+          e.preventDefault();
+          e.currentTarget.classList.remove("is-sopra");
+          if (haFile(e)) aggiungiFoto(fase, Array.prototype.filter.call(e.dataTransfer.files, function (x) { return /^image\//.test(x.type); }));
+          else sposta(fase, null);
+        }
+      } }, [
         el("legend", { testo: f[1] + (lista.length ? " (" + lista.length + ")" : "") }),
         griglia,
         input,
-        el("label", { class: "btn btn--secondario g-aggiungi", for: "g-file-" + fase }, [el("span", { class: "btn__testo", testo: "Aggiungi foto" })])
+        el("label", { class: "btn btn--secondario g-aggiungi", for: "g-file-" + fase }, [el("span", { class: "btn__testo", testo: "Aggiungi foto" })]),
+        el("span", { class: "g-solo-pc g-trascina", testo: "oppure trascinale qui" })
       ]));
     });
     disegnaScelte();
@@ -368,6 +402,10 @@
     }, 6000);
   }
   $("#g-attesa-elenco").addEventListener("click", function () { clearInterval(giro); caricaElenco().catch(function (err) { avvisa(err.message, "errore"); }); });
+
+  ["dragover", "drop"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { if (haFile(e)) e.preventDefault(); });
+  });
 
   /* ---------- Avvio ---------- */
   chiama("accesso").then(function (r) {

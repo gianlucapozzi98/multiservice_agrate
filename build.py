@@ -1407,6 +1407,8 @@ def build_gestione():
     <h1 id="g-modulo-titolo">Nuovo lavoro</h1>
     <p class="g-intro">Compila i campi, aggiungi le foto e salva. I campi con * sono obbligatori.</p>
     <form class="g-scheda" id="g-form" novalidate>
+     <div class="g-colonne">
+      <div class="g-colonna">
       <div class="g-campo"><label for="g-titolo">Titolo del lavoro *</label><input id="g-titolo" name="titolo" type="text" maxlength="80" minlength="3" required>
         <small>Cosa avete fatto, senza il nome della città. Es. «Ristrutturazione completa di un appartamento».</small></div>
       <div class="g-due">
@@ -1424,13 +1426,17 @@ def build_gestione():
       <div class="g-blocco"><h2>In quali servizi mostrarlo</h2>
         <p class="g-nota">Il lavoro compare nella pagina di ogni servizio che scegli.</p>
         <div class="g-spunte" id="g-servizi"></div></div>
+      </div>
 
-      <div class="g-blocco"><h2>Foto</h2>
-        <p class="g-nota">Puoi sceglierne più di una alla volta. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
+      <div class="g-colonna">
+      <div class="g-blocco g-blocco--foto"><h2>Foto</h2>
+        <p class="g-nota">Puoi sceglierne più di una alla volta<span class="g-solo-pc">, oppure trascinarle dal computer dentro il riquadro giusto. Per cambiare l'ordine, trascina una foto sopra un'altra</span>. Vengono rimpicciolite da sole. Niente volti riconoscibili, targhe o numeri civici, e solo con il permesso del cliente.</p>
         <div id="g-foto"></div>
         <div id="g-scelte"></div></div>
 
       <div class="g-blocco"><label class="g-spunta"><input type="checkbox" name="bozza"><span><strong>Bozza</strong>: salva senza mostrarlo sul sito</span></label></div>
+      </div>
+     </div>
 
       <div class="g-azioni">
         <button class="btn btn--primario" type="submit" id="g-salva"><span class="btn__testo">Salva e pubblica</span></button>
