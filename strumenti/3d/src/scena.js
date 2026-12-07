@@ -162,7 +162,9 @@ function posati(geo, mat, voci) {
 // --------------------------------------------------------------------------
 // la scena
 // --------------------------------------------------------------------------
-export function creaScena(scene, { leggera = false } = {}) {
+// La scena si costruisce a pezzi: tra una parte e l'altra `pausa()` restituisce il controllo al browser,
+// così la pagina resta reattiva (scroll, tocchi) invece di bloccarsi per tutta la durata della costruzione.
+export async function creaScena(scene, { leggera = false, pausa = async () => {} } = {}) {
   const S = {}; // riferimenti per l'animazione
   const casa = new Group();
   scene.add(casa);
@@ -213,6 +215,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   scene.add(sole, sole.target);
   S.sole = sole;
 
+  await pausa();
   // ---------------- terreno, strada, verde, case vicine ----------------
   const terra = new Mesh(new PlaneGeometry(420, 420), materialeProc("terra"));
   terra.rotation.x = -Math.PI / 2;
@@ -273,13 +276,20 @@ export function creaScena(scene, { leggera = false } = {}) {
     scene.add(g);
   };
   albero(-11.2, 5.5, 1.05, 3);
+  await pausa();
   albero(12.6, 5.6, 0.92, 11);
+  await pausa();
   albero(-12.5, -7.5, 1.25, 23);
+  await pausa();
   albero(13.5, -8.5, 1.15, 31);
+  await pausa();
   if (!leggera) {
     albero(-24, 5.8, 1.1, 41);
+    await pausa();
     albero(26, 5.4, 1.0, 53);
+    await pausa();
     albero(-3, -11.5, 1.3, 61);
+    await pausa();
   }
   // case vicine: danno scala e profondità, sfumano nella foschia
   const vicina = (x0, x1, z0, z1, h, tinta) => {
@@ -306,6 +316,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   scene.add(lampione);
   S.lampada = lampada;
 
+  await pausa();
   // ---------------- materiali dell'edificio ----------------
   // sezioni: dove l'edificio è tagliato si vedono i mattoni dei muri e il calcestruzzo dei solai
   const taglio = materialeProc("taglioMuro", { rilievo: 0.03 });
@@ -319,6 +330,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   const estVecchio = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: C.vecchioEst, macchie: 0.9, mattoni: 1, rilievo: 0.03 });
   S.cappottoMat = materialeRinnovo({ vecchio: C.vecchioEst, nuovo: "#ffffff", asse: new Vector3(0, 1, 0), da: -0.4, a: 10.2, macchie: 0.9, bicolore: true, trama: 0.05, mattoni: 1, rilievo: 0.03 });
 
+  await pausa();
   // ---------------- solai (tagliati in sezione sul fronte) ----------------
   const matSolaio = [solaio, solaio, solaio, solaio, taglioSolaio, solaio];
   L.forEach((y, i) => {
@@ -330,6 +342,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   // basamento
   casa.add(blocco(X0 - 0.1, X1 + 0.1, 0, 0.12, Z0 - 0.1, Z1, taglioSolaio));
 
+  await pausa();
   // ---------------- muri perimetrali, piano per piano ----------------
   S.finestre = []; // aperture da serramento: { centro, lungo, w, y0, y1, piano, esterno: normale }
   const foriRetro = (y) => [
@@ -378,10 +391,12 @@ export function creaScena(scene, { leggera = false } = {}) {
     casa.add(tri);
   }
 
+  await pausa();
   // ---------------- ristrutturazione: il vecchio tramezzo che si apre ----------------
   S.tramezzoMat = materialeRinnovo({ vecchio: C.vecchioMuro, nuovo: C.vecchioMuro, asse: new Vector3(0, -1, 0), da: -(L[1] + H + 0.2), a: -(L[1] - 0.2), dissolvi: true, macchie: 0.85 });
   casa.add(blocco(2.4, 2.52, L[1], L[1] + H, Z0 + SP, Z1, [S.tramezzoMat, S.tramezzoMat, S.tramezzoMat, S.tramezzoMat, taglio, S.tramezzoMat]));
 
+  await pausa();
   // ---------------- vecchi fili a vista ----------------
   S.filiVecchi = new Group();
   const filoMat = new MeshStandardMaterial({ color: "#1b1b1b", roughness: 0.6 });
@@ -396,6 +411,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   });
   casa.add(S.filiVecchi);
 
+  await pausa();
   // ---------------- impianti: cavi (giallo) e tubi (blu) che si tracciano ----------------
   S.cavi = [];
   S.tubi = [];
@@ -436,6 +452,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     casa.add(scatola(0.42, 0.52, 0.08, qm, -0.3, L[p] + 1.55, zImp + 0.03, false));
   }
 
+  await pausa();
   // ---------------- pavimenti e rivestimenti ----------------
   const vecchioPav = new MeshStandardMaterial({ color: C.pavVecchio, roughness: 1 });
   const stanze = [
@@ -511,6 +528,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   aggiungiPosa(new BoxGeometry(0.3 * fatt - 0.01, 0.035, 0.3 * fatt - 0.01), C.piastrBagno, 0.25, voci.bagno);
   aggiungiPosa(new BoxGeometry(0.3 * fatt - 0.01, 0.025, 0.3 * fatt - 0.01), "#cfd4d2", 0.2, voci.pareteBagno);
 
+  await pausa();
   // ---------------- serramenti: vecchi che escono, nuovi che entrano e si chiudono ----------------
   const telVecchio = new MeshStandardMaterial({ color: C.telaioVecchio, roughness: 0.85 });
   const vetroVecchio = new MeshStandardMaterial({ color: "#59625f", roughness: 0.35, metalness: 0.5, transparent: true, opacity: 0.62 });
@@ -554,6 +572,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     S.serramenti.push({ f, vecchio, nuovo, base: nuovo.g.position.clone(), ritardo: (f.piano * 2 + (i % 2)) / 6 });
   });
 
+  await pausa();
   // ---------------- tetto ----------------
   const GRONDA = L[3] + 0.6;
   const pend = Math.atan2(COLMO - GRONDA, 6.6);
@@ -614,6 +633,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   tN.userData.servizio = tV.userData.servizio = "rifacimento-tetti";
   casa.add(tN, tV);
 
+  await pausa();
   // ---------------- lattonerie: grondaie e pluviali ----------------
   const rame = new MeshStandardMaterial({ color: "#6b4a36", roughness: 0.45, metalness: 0.75 });
   [-1, 1].forEach((lato) => {
@@ -630,6 +650,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     casa.add(pl);
   });
 
+  await pausa();
   // ---------------- ponteggio sulla facciata (sale per tetto e cappotto, poi si smonta) ----------------
   {
     const tubi = [], tavole = [];
@@ -666,6 +687,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     casa.add(mT, mV);
   }
 
+  await pausa();
   // ---------------- cappotto: la facciata destra e quella cieca si rivestono ----------------
   S.cappotti = [];
   const cappotto = (x0, x1, verso) => {
@@ -689,6 +711,7 @@ export function creaScena(scene, { leggera = false } = {}) {
   cappotto(X0, X1, -1);
   S.cappotti.forEach((c) => (c.g.scale.x = 0.05));
 
+  await pausa();
   // ---------------- la facciata che chiude la sezione (consegna) ----------------
   S.fronte = [];
   const fronteMat = materialeRinnovo({ vecchio: "#ffffff", nuovo: "#ffffff", asse: new Vector3(0, -1, 0), da: -20, a: 20, bicolore: true, trama: 0.05 });
@@ -739,6 +762,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     S.frontone = tri;
   }
 
+  await pausa();
   // ---------------- arredi (compaiono alla consegna) ----------------
   S.arredi = [];
   const arredo = (w, h, d, colore, x, y, z, r = 0.06) => {
@@ -773,6 +797,7 @@ export function creaScena(scene, { leggera = false } = {}) {
     return l;
   });
 
+  await pausa();
   // ---------------- polvere di cantiere nella luce ----------------
   const N = leggera ? 140 : 360;
   const pos = new Float32Array(N * 3), fase = new Float32Array(N);

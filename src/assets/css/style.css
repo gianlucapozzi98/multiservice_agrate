@@ -360,6 +360,10 @@ main { padding-top: var(--testata); }
 .hero__salta { font-size: 0.95rem; }
 .hero__scorri { font-stretch: var(--stretto); font-weight: 560; font-size: 0.875rem; color: var(--cemento-testo); }
 .hero[data-stato="fine"] .hero__scorri { visibility: hidden; }
+/* mentre la scena 3D si prepara: un avviso discreto al posto dell'invito a scorrere */
+.hero.is-caricando:not(.is-3d-pronto) .hero__scorri { font-size: 0; }
+.hero.is-caricando:not(.is-3d-pronto) .hero__scorri::after { content: "Preparo la scena…"; font-size: 0.875rem; animation: attesa 1.2s var(--curva) infinite alternate; }
+@keyframes attesa { from { opacity: 0.35; } to { opacity: 1; } }
 .hero--statico .hero__scorri { flex: 1; max-width: 46ch; color: var(--ink); background: rgba(242, 244, 243, 0.8); padding: 6px 10px; }
 .hero__avanzamento { flex: 1; height: 2px; background: rgba(18, 20, 22, 0.14); position: relative; overflow: hidden; max-width: 420px; margin-left: auto; }
 .hero__avanzamento span { position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: left; }
@@ -374,7 +378,9 @@ main { padding-top: var(--testata); }
   position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: center; pointer-events: none;
   opacity: 0; transition: opacity var(--t2) var(--curva); will-change: transform;
 }
-.hero__etichetta.is-visibile { opacity: 1; }
+/* La posizione arriva dalla scena a ogni fotogramma disegnato; la transizione la raccorda sul compositor,
+   così la targhetta scorre liscia anche quando la scena disegna a 30 fotogrammi al secondo. */
+.hero__etichetta.is-visibile { opacity: 1; transition: opacity var(--t2) var(--curva), transform 160ms linear; }
 .hero__etichetta-punto { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 4px rgba(242, 244, 243, 0.7); align-self: flex-start; }
 .hero__etichetta-linea { width: 64px; height: 1px; background: var(--ink); margin-top: -6px; align-self: flex-start; transform: translateY(5.5px); }
 .hero__etichetta-testo {
@@ -879,7 +885,6 @@ a.recapito:hover strong { transform: translateX(6px); }
 @media (pointer: coarse), (max-width: 760px) {
   .hero__intro, .hero__fase { transform: none !important; transition: opacity var(--t3) var(--curva), visibility 0s var(--t3) !important; }
   .hero[data-stato="intro"] .hero__intro, .hero[data-stato="fine"] .hero__intro, .hero[data-stato="fasi"] .hero__fase { transition: opacity var(--t3) var(--curva) !important; }
-  .hero__etichetta { transition: opacity var(--t2) var(--curva); }
 }
 
 /* servizi ancora senza foto: la riga usa tutta la larghezza anche su telefono */

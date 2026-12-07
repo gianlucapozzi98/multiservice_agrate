@@ -107,34 +107,45 @@
     if (puo3d()) {
       hero.classList.add("hero--3d");
       hero.dataset.stato = "intro";
+      // Il file della scena si scarica in anticipo; la scena vera si prepara poi a piccoli passi
+      // (vedi hero.js), così la pagina non resta bloccata mentre parte.
+      var modulo = null;
+      var scarica = function () { return modulo || (modulo = import(hero.getAttribute("data-hero-js"))); };
       var carica = function () {
-        import(hero.getAttribute("data-hero-js")).then(function (m) {
-          var ctrl = m.avvia(hero, fotogramma !== null ? { fotogramma: clamp(fotogramma, 0, 1) } : {});
-          if (!ctrl) heroStatico();
+        hero.classList.add("is-caricando");
+        scarica().then(function (m) {
+          var opz = { onErrore: heroStatico };
+          if (fotogramma !== null) opz.fotogramma = clamp(fotogramma, 0, 1);
+          if (!m.avvia(hero, opz)) heroStatico();
         }).catch(function () { heroStatico(); });
       };
-      // dopo il primo disegno: il primo fotogramma e la sagoma arrivano prima del 3D.
-      // Su schermi touch la scena si carica al primo gesto (il primo fotogramma è identico alla
-      // scena ferma): il telefono non lavora finché non si comincia a scorrere.
+      var dopoIlCarico = function (f, attesa) {
+        if (document.readyState === "complete") setTimeout(f, attesa);
+        else window.addEventListener("load", function () { setTimeout(f, attesa); });
+      };
+      // Su schermi touch la scena si prepara al primo gesto (il primo fotogramma è identico alla scena
+      // ferma), ma il file viene scaricato prima, a pagina caricata: al primo tocco resta solo da avviarla.
       var touch = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 760;
       var avviato = false;
+      var eventi = ["scroll", "pointerdown", "touchstart", "keydown", "wheel"];
       var unaVolta = function () {
         if (avviato) return;
         avviato = true;
-        ["scroll", "pointerdown", "touchstart", "keydown", "wheel"].forEach(function (ev) { window.removeEventListener(ev, unaVolta); });
+        eventi.forEach(function (ev) { window.removeEventListener(ev, unaVolta); });
         carica();
       };
       if (fotogramma !== null) carica();
-      else if (touch) ["scroll", "pointerdown", "touchstart", "keydown", "wheel"].forEach(function (ev) { window.addEventListener(ev, unaVolta, { passive: true }); });
-      else if (document.readyState === "complete") setTimeout(carica, 60);
-      else window.addEventListener("load", function () { setTimeout(carica, 60); });
+      else if (touch) {
+        eventi.forEach(function (ev) { window.addEventListener(ev, unaVolta, { passive: true }); });
+        dopoIlCarico(function () { scarica().catch(function () {}); }, 1200);
+      } else dopoIlCarico(carica, 60);
     } else {
       heroStatico();
     }
   }
 
   function heroStatico() {
-    hero.classList.remove("hero--3d", "is-3d-pronto");
+    hero.classList.remove("hero--3d", "is-3d-pronto", "is-caricando");
     hero.classList.add("hero--statico");
     hero.dataset.stato = "intro";
     var tela = $(".hero__canvas", hero);
