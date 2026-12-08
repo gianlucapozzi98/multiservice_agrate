@@ -210,7 +210,7 @@ I dati mancanti non sono stati inventati: compaiono come **segnaposto tratteggia
 - [x] **PEC**: il cliente ha scelto di non pubblicarla. Nel footer non compare; se in futuro la si vuole mostrare basta scriverla in `pec` in `contenuti/azienda.json`.
 - [ ] **Numero civico della sede operativa**: il sito usa «Via Cesare Battisti 8/10» (come nel certificato ISO); il vecchio sito riportava «n° 8». Confermare.
 - [ ] **Sede legale** a Binasco (MI), via Beatrice Tenda 5, ricavata dai certificati: confermare.
-- [x] **Email**: il sito usa `info@multi-servicesrl.com` (comunicata dal cliente). Ricordarsi di aggiornare anche `CONTATTI_DESTINATARIO` nelle variabili d'ambiente di Vercel, altrimenti le richieste del modulo continuano ad arrivare al vecchio indirizzo.
+- [ ] **Email**: il sito usa provvisoriamente `multi-servicesrls@hotmail.com`, perché la casella `info@multi-servicesrl.com` non è ancora attiva. Quando lo sarà, cambiare `email` in `contenuti/azienda.json` **e** `CONTATTI_DESTINATARIO` nelle variabili d'ambiente di Vercel (poi rifare il deploy).
 - [ ] **Altri cantieri con foto prima / durante / dopo** e liberatorie dei committenti: è la cosa che fa più differenza. Si caricano dal pannello (campi «prima», «durante», «a lavori finiti», «confronto»).
 - [ ] **Consenso degli operai** nelle foto: rivestimenti 08, 09, 10 (`foto/servizi/rivestimenti/`) e cantiere di Agrate (`foto/lavori/agrate-brianza-via-matteotti/`). Le foto sono ancora pubblicate: servono il consenso scritto o foto sostitutive.
 - [ ] **Conferma dei testi dei cantieri** (in particolare cappotto termico ad Agrate e anni dei lavori) e delle **zone servite**.
