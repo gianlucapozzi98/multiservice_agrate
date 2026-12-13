@@ -20,6 +20,7 @@ src/
   assets/js/3d/hero.js  scena 3D della home GIÀ COMPILATA (si committa, vedi sotto)
   assets/img/hero/      fotogrammi fissi della scena (AVIF + WebP) e sagoma SVG dell'edificio (sagoma.json)
   assets/img/icons.svg  icone e logo vettoriale
+  radice/               file pubblicati tali e quali alla radice del sito (verifica di Google Search Console)
   assets/fonts/         Archivo variabile (SIL Open Font License), ospitato sul sito
   immagini.json         registro delle foto già convertite (non modificare a mano)
   pagine-date.json      data dell'ultima modifica reale di ogni pagina, per la sitemap (automatico)

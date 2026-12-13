@@ -1593,6 +1593,10 @@ def main():
     for f in OUT.rglob("*.html"):
         f.unlink()
     copy_assets()
+    # File da pubblicare così come sono alla radice del sito (es. la verifica di Google Search Console)
+    for f in sorted((SRC / "radice").glob("*")):
+        if f.is_file() and f.name != ".DS_Store":
+            shutil.copy2(f, OUT / f.name)
     build_static_pages()
     build_service_pages()
     build_work_pages()
