@@ -99,7 +99,9 @@
   .g-lavoro__testo { padding: 14px 16px 16px; }
   .g-lavoro .g-etichetta { position: absolute; left: 10px; top: 10px; background: var(--calce); }
   .g-filtri { flex-wrap: wrap; overflow: visible; }
-  .g-scheda { padding: 36px 40px 0; }
+  .g-scheda { padding: 36px 40px; }
+  /* il modulo dei lavori finisce con la barra dei pulsanti fissa: lì niente spazio in fondo */
+  #g-form.g-scheda { padding-bottom: 0; }
   .g-colonne { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 0 56px; align-items: start; }
   .g-colonna:first-child { position: sticky; top: 88px; max-height: calc(100svh - 190px); overflow-y: auto; padding-right: 8px; }
   .g-blocco--foto { margin-top: 0; padding-top: 0; border-top: 0; }
